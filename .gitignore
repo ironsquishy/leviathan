@@ -1,0 +1,28 @@
+# Build output
+/bin/
+/dist/
+
+# Go test and coverage artifacts
+*.test
+*.out
+coverage.*
+
+# Local data and secrets
+*.db
+.env
+
+# OS and editor
+.DS_Store
+.idea/
+.vscode/
+
+# SQLite side files (WAL mode)
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Logs
+*.log
+
+# Frontend (React UI, coming in step 2)
+node_modules/
