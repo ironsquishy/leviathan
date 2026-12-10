@@ -80,3 +80,25 @@ func TestLoad(t *testing.T) {
 		})
 	}
 }
+
+func TestDBPath(t *testing.T) {
+	tests := []struct {
+		name    string
+		dataDir string
+		want    string
+	}{
+		{name: "absolute dir", dataDir: "/var/lib/leviathan", want: "/var/lib/leviathan/leviathan.db"},
+		{name: "relative dir is cleaned", dataDir: "./data", want: "data/leviathan.db"},
+		{name: "trailing slash", dataDir: "/srv/lev/", want: "/srv/lev/leviathan.db"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := Config{DataDir: tc.dataDir}
+
+			if got := cfg.DBPath(); got != filepath.FromSlash(tc.want) {
+				t.Fatalf("DBPath() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

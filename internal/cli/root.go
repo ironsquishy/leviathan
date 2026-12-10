@@ -10,6 +10,9 @@ func newRootCmd() *cobra.Command {
 		SilenceUsage: true,
 	}
 
+	// Persistent flags are inherited by every subcommand.
+	cmd.PersistentFlags().String("config", "", "path to a TOML config file")
+
 	cmd.AddCommand(newVersionCmd())
 	cmd.AddCommand(newServeCmd())
 

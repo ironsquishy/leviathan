@@ -1,60 +1,83 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
+// fakeDB satisfies the pinger interface without a real database.
+type fakeDB struct{ err error }
+
+func (f fakeDB) PingContext(ctx context.Context) error { return f.err }
+
 func TestHealth(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
-	rec := httptest.NewRecorder()
-
-	New().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want = %d ", rec.Code, http.StatusOK)
+	tests := []struct {
+		name       string
+		pingErr    error
+		wantCode   int
+		wantStatus string
+		wantDB     string
+	}{
+		{name: "db up", pingErr: nil, wantCode: http.StatusOK, wantStatus: "ok", wantDB: "ok"},
+		{name: "db down", pingErr: errors.New("disk on fire"), wantCode: http.StatusServiceUnavailable, wantStatus: "degraded", wantDB: "error"},
 	}
 
-	if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
-		t.Fatalf("Content-Type = %q, want application/json", ct)
-	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
+			rec := httptest.NewRecorder()
 
-	var body healthResponse
+			New(fakeDB{err: tc.pingErr}).ServeHTTP(rec, req)
 
-	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
-		t.Fatalf("decode body: %v", err)
-	}
+			if rec.Code != tc.wantCode {
+				t.Fatalf("code = %d, want %d", rec.Code, tc.wantCode)
+			}
+			if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+				t.Fatalf("Content-Type = %q, want application/json", ct)
+			}
 
-	if body.Status != "ok" {
-		t.Fatalf("status failed = %q, want ok", body.Status)
+			var body healthResponse
+			if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
+				t.Fatalf("decode body: %v", err)
+			}
+			if body.Status != tc.wantStatus || body.DB != tc.wantDB {
+				t.Fatalf("body = %+v, want status=%q db=%q", body, tc.wantStatus, tc.wantDB)
+			}
+		})
 	}
 }
 
-func TestHealthRejectPost(t *testing.T) {
-	req := httptest.NewRequest(http.MethodPost, "/api/health", nil)
-	rec := httptest.NewRecorder()
-
-	New().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusMethodNotAllowed {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusMethodNotAllowed)
-	}
-}
-
-func TestIndexServed(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	rec := httptest.NewRecorder()
-
-	New().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+func TestRouting(t *testing.T) {
+	tests := []struct {
+		name     string
+		method   string
+		path     string
+		wantCode int
+		wantBody string // substring; "" means don't check
+	}{
+		{name: "index page", method: http.MethodGet, path: "/", wantCode: http.StatusOK, wantBody: "Leviathan"},
+		{name: "health rejects POST", method: http.MethodPost, path: "/api/health", wantCode: http.StatusMethodNotAllowed},
+		{name: "missing file", method: http.MethodGet, path: "/nope.js", wantCode: http.StatusNotFound},
 	}
 
-	if !strings.Contains(rec.Body.String(), "Leviathan") {
-		t.Fatalf("index page missing title, got %s", rec.Body.String())
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(tc.method, tc.path, nil)
+			rec := httptest.NewRecorder()
+
+			New(fakeDB{}).ServeHTTP(rec, req)
+
+			if rec.Code != tc.wantCode {
+				t.Fatalf("code = %d, want %d", rec.Code, tc.wantCode)
+			}
+			if tc.wantBody != "" && !strings.Contains(rec.Body.String(), tc.wantBody) {
+				t.Fatalf("body missing %q: %s", tc.wantBody, rec.Body.String())
+			}
+		})
 	}
 }

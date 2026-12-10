@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -17,12 +18,21 @@ const (
 	envDataDir = "LEVIATHAN_DATA_DIR"
 )
 
+// dbFileName is the SQLite file created inside DataDir.
+const dbFileName = "leviathan.db"
+
+// dataDirPerm lets the owner read/write/enter the folder, lets the group
+// read and enter it, and gives everyone else no access.
+const dataDirPerm os.FileMode = 0o750
+
 // Config holds every setting the daemon needs at startup.
 type Config struct {
 	Addr    string `toml:"addr"`
 	DataDir string `toml:"data_dir"`
 }
 
+// Default returns the settings used when no config file or environment
+// variable overrides them: listen on :8080 and keep data in ./data.
 func Default() Config {
 	return Config{
 		Addr:    ":8080",
@@ -30,6 +40,10 @@ func Default() Config {
 	}
 }
 
+// Load builds the Config by starting from Default, then applying the TOML
+// file at path (if any), then LEVIATHAN_* environment variables. An empty
+// path or a missing file is not an error; a malformed file, an unknown key,
+// or an invalid final value is.
 func Load(path string) (Config, error) {
 	cfg := Default()
 
@@ -88,4 +102,14 @@ func (c Config) validate() error {
 	}
 
 	return errors.Join(errs...)
+}
+
+// EnsureDataDir creates DataDir (and any parents) if it doesn't exist.
+func (c Config) EnsureDataDir() error {
+	return os.MkdirAll(c.DataDir, dataDirPerm)
+}
+
+// DBPath returns the full path to the SQLite database file.
+func (c Config) DBPath() string {
+	return filepath.Join(c.DataDir, dbFileName)
 }

@@ -26,3 +26,6 @@ coverage.*
 
 # Frontend (React UI, coming in step 2)
 node_modules/
+
+# Local dev data dir
+/data/
