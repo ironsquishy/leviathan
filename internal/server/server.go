@@ -25,11 +25,22 @@ type healthResponse struct {
 	DB      string `json:"db"`
 }
 
+// Deps are the pieces the HTTP layer is built from.
+type Deps struct {
+	DB         pinger
+	GraphQL    http.Handler // mounted at POST /graphql
+	Playground http.Handler // optional; mounted at GET /graphql when set
+}
+
 // New returns the app's root http.Handler.
-func New(db pinger) http.Handler {
+func New(d Deps) http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /api/health", handleHealth(db))
+	mux.HandleFunc("GET /api/health", handleHealth(d.DB))
+	mux.Handle("POST /graphql", d.GraphQL)
+	if d.Playground != nil {
+		mux.Handle("GET /graphql", d.Playground)
+	}
 	mux.Handle("GET /", http.FileServerFS(web.Dist()))
 
 	return mux

@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/ironsquishy/leviathan/internal/config"
+	"github.com/ironsquishy/leviathan/internal/graph"
 	"github.com/ironsquishy/leviathan/internal/server"
+	"github.com/ironsquishy/leviathan/internal/service"
 	"github.com/ironsquishy/leviathan/internal/store"
 	"github.com/spf13/cobra"
 )
@@ -39,15 +41,18 @@ func newServeCmd() *cobra.Command {
 
 			defer stop()
 
-			return runServer(ctx, cfg, cmd)
+			dev, _ := cmd.Flags().GetBool("dev")
+
+			return runServer(ctx, cfg, dev, cmd)
 		},
 	}
 
 	cmd.Flags().String("addr", "", "address to listen on (overrides config)")
+	cmd.Flags().Bool("dev", false, "enable GraphQL introspection and playground")
 	return cmd
 }
 
-func runServer(ctx context.Context, cfg config.Config, cmd *cobra.Command) error {
+func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Command) error {
 	log := cmd.ErrOrStderr()
 
 	if err := cfg.EnsureDataDir(); err != nil {
@@ -61,9 +66,18 @@ func runServer(ctx context.Context, cfg config.Config, cmd *cobra.Command) error
 
 	defer db.Close()
 
+	deps := server.Deps{
+		DB:      db,
+		GraphQL: graph.NewHandler(&graph.Resolver{Users: service.NewUsers(db)}, graph.Options{Dev: dev}),
+	}
+	if dev {
+		deps.Playground = graph.NewPlayground("/graphql")
+		fmt.Fprintln(log, "dev mode: GraphQL playground at /graphql (do not expose publicly)")
+	}
+
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           server.New(db),
+		Handler:           server.New(deps),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

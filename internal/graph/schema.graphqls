@@ -1,0 +1,21 @@
+# Leviathan's GraphQL schema. Run `go generate ./...` after editing.
+
+type Query {
+  "Build information about the running server."
+  serverInfo: ServerInfo!
+
+  "Every dashboard user. Will require login once step 5 lands."
+  users: [User!]!
+}
+
+type ServerInfo {
+  version: String!
+  commit: String!
+  builtAt: String!
+}
+
+type User {
+  id: ID!
+  username: String!
+  createdAt: String!
+}

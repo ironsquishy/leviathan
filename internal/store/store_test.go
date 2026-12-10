@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -80,6 +81,46 @@ func TestCreateUser(t *testing.T) {
 			_, err := s.CreateUser(ctx, tc.username, "hash")
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err = %v, want %v", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestListUsers(t *testing.T) {
+	tests := []struct {
+		name string
+		seed []string
+		want []string
+	}{
+		{name: "empty", seed: nil, want: nil},
+		{name: "keeps insert order", seed: []string{"alice", "bob"}, want: []string{"alice", "bob"}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _ := openTestStore(t)
+			ctx := context.Background()
+
+			for _, u := range tc.seed {
+				if _, err := s.CreateUser(ctx, u, "hash"); err != nil {
+					t.Fatalf("seed %q: %v", u, err)
+				}
+			}
+
+			users, err := s.ListUsers(ctx)
+			if err != nil {
+				t.Fatalf("ListUsers: %v", err)
+			}
+
+			var got []string
+			for _, u := range users {
+				if u.CreatedAt.IsZero() {
+					t.Errorf("user %q has zero CreatedAt", u.Username)
+				}
+				got = append(got, u.Username)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("usernames = %v, want %v", got, tc.want)
 			}
 		})
 	}

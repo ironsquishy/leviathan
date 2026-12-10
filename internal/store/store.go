@@ -7,10 +7,17 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
+
+type User struct {
+	ID        int64
+	Username  string
+	CreatedAt time.Time
+}
 
 // ErrUsernameTaken is returned by CreateUser when the username already exists.
 var ErrUsernameTaken = errors.New("username already taken")
@@ -91,4 +98,43 @@ func (s *Store) CountUsers(ctx context.Context) (int, error) {
 	}
 
 	return n, nil
+}
+
+// ListUsers returns every user, oldest first.
+func (s *Store) ListUsers(ctx context.Context) ([]User, error) {
+	query := `SELECT id, username, created_at FROM users ORDER BY id`
+
+	rows, err := s.db.QueryContext(ctx, query)
+
+	if err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+	defer rows.Close()
+
+	var users []User
+
+	for rows.Next() {
+		var (
+			u       User
+			created string
+		)
+
+		if err := rows.Scan(&u.ID, &u.Username, &created); err != nil {
+			return nil, fmt.Errorf("scan user: %w", err)
+		}
+
+		u.CreatedAt, err = time.Parse(time.RFC3339, created)
+
+		if err != nil {
+			return nil, fmt.Errorf("parse created_at for user %d: %w", u.ID, err)
+		}
+
+		users = append(users, u)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate users: %w", err)
+	}
+
+	return users, nil
 }

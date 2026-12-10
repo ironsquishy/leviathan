@@ -15,6 +15,10 @@ type fakeDB struct{ err error }
 
 func (f fakeDB) PingContext(ctx context.Context) error { return f.err }
 
+var okHandler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	_, _ = w.Write([]byte("graphql"))
+})
+
 func TestHealth(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -32,7 +36,7 @@ func TestHealth(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
 			rec := httptest.NewRecorder()
 
-			New(fakeDB{err: tc.pingErr}).ServeHTTP(rec, req)
+			New(Deps{DB: fakeDB{err: tc.pingErr}, GraphQL: http.NotFoundHandler()}).ServeHTTP(rec, req)
 
 			if rec.Code != tc.wantCode {
 				t.Fatalf("code = %d, want %d", rec.Code, tc.wantCode)
@@ -63,6 +67,8 @@ func TestRouting(t *testing.T) {
 		{name: "index page", method: http.MethodGet, path: "/", wantCode: http.StatusOK, wantBody: "Leviathan"},
 		{name: "health rejects POST", method: http.MethodPost, path: "/api/health", wantCode: http.StatusMethodNotAllowed},
 		{name: "missing file", method: http.MethodGet, path: "/nope.js", wantCode: http.StatusNotFound},
+		{name: "graphql POST is routed", method: http.MethodPost, path: "/graphql", wantCode: http.StatusOK, wantBody: "graphql"},
+		{name: "playground off by default", method: http.MethodGet, path: "/graphql", wantCode: http.StatusNotFound},
 	}
 
 	for _, tc := range tests {
@@ -70,7 +76,8 @@ func TestRouting(t *testing.T) {
 			req := httptest.NewRequest(tc.method, tc.path, nil)
 			rec := httptest.NewRecorder()
 
-			New(fakeDB{}).ServeHTTP(rec, req)
+			// New(fakeDB{}).ServeHTTP(rec, req)
+			New(Deps{DB: fakeDB{}, GraphQL: okHandler}).ServeHTTP(rec, req)
 
 			if rec.Code != tc.wantCode {
 				t.Fatalf("code = %d, want %d", rec.Code, tc.wantCode)
