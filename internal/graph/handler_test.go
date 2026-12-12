@@ -3,7 +3,6 @@ package graph
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -32,11 +31,11 @@ type gqlResponse struct {
 }
 
 // do posts a GraphQL query to h and decodes the response.
-func do(t *testing.T, h http.Handler, query string) gqlResponse {
+func do(t *testing.T, ctx context.Context, h http.Handler, query string) gqlResponse {
 	t.Helper()
 
 	body, _ := json.Marshal(map[string]string{"query": query})
-	req := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(string(body)))
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/graphql", strings.NewReader(string(body)))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 
@@ -51,9 +50,13 @@ func do(t *testing.T, h http.Handler, query string) gqlResponse {
 
 func TestQueries(t *testing.T) {
 	created := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
+	alice := service.User{ID: 7, Username: "alice", CreatedAt: created}
+	anon := context.Background()
+	loggedIn := service.WithUser(context.Background(), alice)
 
 	tests := []struct {
 		name      string
+		ctx       context.Context
 		users     fakeUsers
 		dev       bool
 		query     string
@@ -61,29 +64,46 @@ func TestQueries(t *testing.T) {
 		wantError string // substring expected in the first error; "" means no errors
 	}{
 		{
-			name:     "serverInfo",
+			name:     "serverInfo works logged out",
+			ctx:      anon,
 			query:    `{ serverInfo { version } }`,
 			wantData: `"version"`,
 		},
 		{
+			name:     "me is null when logged out",
+			ctx:      anon,
+			query:    `{ me { username } }`,
+			wantData: `{"me":null}`,
+		},
+		{
+			name:     "me returns the logged-in user",
+			ctx:      loggedIn,
+			query:    `{ me { id username } }`,
+			wantData: `{"me":{"id":"7","username":"alice"}}`,
+		},
+		{
 			name:     "users",
-			users:    fakeUsers{users: []service.User{{ID: 7, Username: "alice", CreatedAt: created}}},
+			ctx:      loggedIn,
+			users:    fakeUsers{users: []service.User{alice}},
 			query:    `{ users { id username createdAt } }`,
 			wantData: `{"id":"7","username":"alice","createdAt":"2026-12-10T00:00:00Z"}`,
 		},
 		{
 			name:      "service error surfaces as GraphQL error",
-			users:     fakeUsers{err: errors.New("db down")},
+			ctx:       loggedIn,
+			users:     fakeUsers{err: service.ErrUnauthenticated},
 			query:     `{ users { id } }`,
-			wantError: "db down",
+			wantError: "not logged in",
 		},
 		{
 			name:      "introspection off by default",
+			ctx:       anon,
 			query:     `{ __schema { queryType { name } } }`,
 			wantError: "introspection disabled",
 		},
 		{
 			name:     "introspection on in dev",
+			ctx:      anon,
 			dev:      true,
 			query:    `{ __schema { queryType { name } } }`,
 			wantData: `"Query"`,
@@ -93,7 +113,7 @@ func TestQueries(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			h := NewHandler(&Resolver{Users: tc.users}, Options{Dev: tc.dev})
-			resp := do(t, h, tc.query)
+			resp := do(t, tc.ctx, h, tc.query)
 
 			if tc.wantError == "" && len(resp.Errors) > 0 {
 				t.Fatalf("unexpected errors: %+v", resp.Errors)

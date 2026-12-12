@@ -7,11 +7,10 @@ package graph
 
 import (
 	"context"
-	"strconv"
-	"time"
 
 	"github.com/ironsquishy/leviathan/internal/buildinfo"
 	"github.com/ironsquishy/leviathan/internal/graph/model"
+	"github.com/ironsquishy/leviathan/internal/service"
 )
 
 // ServerInfo is the resolver for the serverInfo field.
@@ -23,6 +22,15 @@ func (r *queryResolver) ServerInfo(ctx context.Context) (*model.ServerInfo, erro
 	}, nil
 }
 
+// Me is the resolver for the me field.
+func (r *queryResolver) Me(ctx context.Context) (*model.User, error) {
+	u, ok := service.UserFrom(ctx)
+	if !ok {
+		return nil, nil // GraphQL null: nobody is logged in
+	}
+	return toModelUser(u), nil
+}
+
 // Users is the resolver for the users field.
 func (r *queryResolver) Users(ctx context.Context) ([]*model.User, error) {
 	users, err := r.Resolver.Users.List(ctx)
@@ -32,11 +40,7 @@ func (r *queryResolver) Users(ctx context.Context) ([]*model.User, error) {
 
 	out := make([]*model.User, 0, len(users))
 	for _, u := range users {
-		out = append(out, &model.User{
-			ID:        strconv.FormatInt(u.ID, 10),
-			Username:  u.Username,
-			CreatedAt: u.CreatedAt.Format(time.RFC3339),
-		})
+		out = append(out, toModelUser(u))
 	}
 	return out, nil
 }

@@ -6,7 +6,10 @@ package graph
 
 import (
 	"context"
+	"strconv"
+	"time"
 
+	"github.com/ironsquishy/leviathan/internal/graph/model"
 	"github.com/ironsquishy/leviathan/internal/service"
 )
 
@@ -18,4 +21,13 @@ type userLister interface {
 // Resolver holds the dependencies every resolver can use.
 type Resolver struct {
 	Users userLister
+}
+
+// toModelUser converts a service.User into the GraphQL User type.
+func toModelUser(u service.User) *model.User {
+	return &model.User{
+		ID:        strconv.FormatInt(u.ID, 10),
+		Username:  u.Username,
+		CreatedAt: u.CreatedAt.Format(time.RFC3339),
+	}
 }

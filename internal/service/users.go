@@ -34,6 +34,10 @@ func NewUsers(s userStore) *Users {
 
 // List returns every user, oldest first.
 func (u *Users) List(ctx context.Context) ([]User, error) {
+	if _, err := requireUser(ctx); err != nil {
+		return nil, err
+	}
+
 	rows, err := u.store.ListUsers(ctx)
 	if err != nil {
 		return nil, err
@@ -41,7 +45,7 @@ func (u *Users) List(ctx context.Context) ([]User, error) {
 
 	users := make([]User, 0, len(rows))
 	for _, r := range rows {
-		users = append(users, User{ID: r.ID, Username: r.Username, CreatedAt: r.CreatedAt})
+		users = append(users, toUser(r))
 	}
 	return users, nil
 }

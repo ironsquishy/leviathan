@@ -22,20 +22,24 @@ func TestUsersList(t *testing.T) {
 	created := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
 	errDB := errors.New("db down")
 
+	loggedIn := WithUser(context.Background(), User{ID: 1, Username: "alice"})
+
 	tests := []struct {
 		name    string
+		ctx     context.Context
 		store   fakeStore
 		want    int
 		wantErr error
 	}{
-		{name: "no users", store: fakeStore{}, want: 0},
-		{name: "maps rows", store: fakeStore{users: []store.User{{ID: 1, Username: "alice", CreatedAt: created}}}, want: 1},
-		{name: "passes errors through", store: fakeStore{err: errDB}, wantErr: errDB},
+		{name: "not logged in", ctx: context.Background(), wantErr: ErrUnauthenticated},
+		{name: "no users", ctx: loggedIn, store: fakeStore{}, want: 0},
+		{name: "maps rows", ctx: loggedIn, store: fakeStore{users: []store.User{{ID: 1, Username: "alice", CreatedAt: created}}}, want: 1},
+		{name: "passes errors through", ctx: loggedIn, store: fakeStore{err: errDB}, wantErr: errDB},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := NewUsers(tc.store).List(context.Background())
+			got, err := NewUsers(tc.store).List(tc.ctx)
 
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err = %v, want %v", err, tc.wantErr)

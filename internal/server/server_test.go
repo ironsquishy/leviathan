@@ -36,7 +36,7 @@ func TestHealth(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
 			rec := httptest.NewRecorder()
 
-			New(Deps{DB: fakeDB{err: tc.pingErr}, GraphQL: http.NotFoundHandler()}).ServeHTTP(rec, req)
+			New(Deps{DB: fakeDB{err: tc.pingErr}, Auth: fakeAuth{}, GraphQL: http.NotFoundHandler()}).ServeHTTP(rec, req)
 
 			if rec.Code != tc.wantCode {
 				t.Fatalf("code = %d, want %d", rec.Code, tc.wantCode)
@@ -77,7 +77,7 @@ func TestRouting(t *testing.T) {
 			rec := httptest.NewRecorder()
 
 			// New(fakeDB{}).ServeHTTP(rec, req)
-			New(Deps{DB: fakeDB{}, GraphQL: okHandler}).ServeHTTP(rec, req)
+			New(Deps{DB: fakeDB{}, Auth: fakeAuth{}, GraphQL: okHandler}).ServeHTTP(rec, req)
 
 			if rec.Code != tc.wantCode {
 				t.Fatalf("code = %d, want %d", rec.Code, tc.wantCode)

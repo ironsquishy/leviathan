@@ -66,9 +66,20 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 
 	defer db.Close()
 
+	// Clear out sessions that expired while the server was down.
+	if n, err := db.DeleteExpiredSessions(ctx, time.Now()); err != nil {
+		return err
+	} else if n > 0 {
+		fmt.Fprintf(log, "removed %d expired sessions\n", n)
+	}
+
 	deps := server.Deps{
 		DB:      db,
+		Auth:    service.NewAuth(db),
 		GraphQL: graph.NewHandler(&graph.Resolver{Users: service.NewUsers(db)}, graph.Options{Dev: dev}),
+		// Browsers only send Secure cookies over HTTPS, so plain-http dev
+		// logins need this off. In production, put Leviathan behind HTTPS.
+		SecureCookies: !dev,
 	}
 	if dev {
 		deps.Playground = graph.NewPlayground("/graphql")

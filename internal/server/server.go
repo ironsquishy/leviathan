@@ -28,8 +28,13 @@ type healthResponse struct {
 // Deps are the pieces the HTTP layer is built from.
 type Deps struct {
 	DB         pinger
+	Auth       authenticator
 	GraphQL    http.Handler // mounted at POST /graphql
 	Playground http.Handler // optional; mounted at GET /graphql when set
+
+	// SecureCookies marks the session cookie HTTPS-only. Turn it off only
+	// for local development over plain http://localhost.
+	SecureCookies bool
 }
 
 // New returns the app's root http.Handler.
@@ -42,8 +47,10 @@ func New(d Deps) http.Handler {
 		mux.Handle("GET /graphql", d.Playground)
 	}
 	mux.Handle("GET /", http.FileServerFS(web.Dist()))
+	mux.HandleFunc("POST /api/login", handleLogin(d.Auth, d.SecureCookies))
+	mux.HandleFunc("POST /api/logout", handleLogout(d.Auth, d.SecureCookies))
 
-	return mux
+	return withSession(d.Auth, mux)
 }
 
 // handleHealth reports app and database status; it returns 503 if the database is unreachable.
