@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -142,6 +143,93 @@ func TestSessionMiddleware(t *testing.T) {
 			}
 			if tc.wantBody != "" && rec.Body.String() != tc.wantBody {
 				t.Fatalf("body = %q, want %q", rec.Body.String(), tc.wantBody)
+			}
+		})
+	}
+}
+
+func TestLoginRateLimit(t *testing.T) {
+	// One server for the whole test, so its limiters remember failures.
+	h := newTestServer(fakeAuth{}, http.NotFoundHandler())
+
+	login := func(username, password, ip string) *httptest.ResponseRecorder {
+		body := `{"username":"` + username + `","password":"` + password + `"}`
+		req := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.RemoteAddr = ip + ":1234"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	for i := range maxFailsPerUser {
+		if rec := login("alice", "wrong", "10.0.0.1"); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: code = %d, want 401", i+1, rec.Code)
+		}
+	}
+
+	// Locked: even the right password is refused, and the username's
+	// case doesn't get around it.
+	rec := login("ALICE", "right-password", "10.0.0.1")
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("locked login: code = %d, want 429", rec.Code)
+	}
+	if got := rec.Header().Get("Retry-After"); got != "900" {
+		t.Fatalf("Retry-After = %q, want 900 (15 minutes)", got)
+	}
+
+	// Another username from the same IP is still under the IP limit.
+	if rec := login("bob", "wrong", "10.0.0.1"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("other user: code = %d, want 401", rec.Code)
+	}
+}
+
+func TestLoginIPLimit(t *testing.T) {
+	h := newTestServer(fakeAuth{}, http.NotFoundHandler())
+
+	login := func(username, ip string) int {
+		body := `{"username":"` + username + `","password":"wrong"}`
+		req := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.RemoteAddr = ip + ":1234"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+
+	// One failure each for many usernames, all from one IP.
+	for i := range maxFailsPerIP {
+		login(fmt.Sprintf("user%d", i), "10.0.0.2")
+	}
+
+	if code := login("new-user", "10.0.0.2"); code != http.StatusTooManyRequests {
+		t.Fatalf("same IP: code = %d, want 429", code)
+	}
+	if code := login("new-user", "10.0.0.3"); code != http.StatusUnauthorized {
+		t.Fatalf("other IP: code = %d, want 401", code)
+	}
+}
+
+func TestClientIP(t *testing.T) {
+	tests := []struct {
+		remote string
+		header string
+		want   string
+	}{
+		{remote: "192.0.2.1:5000", want: "192.0.2.1"},
+		{remote: "[2001:db8::1]:5000", want: "2001:db8::1"},
+		{remote: "192.0.2.1:5000", header: "203.0.113.9", want: "192.0.2.1"}, // header ignored
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.remote, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/login", nil)
+			req.RemoteAddr = tc.remote
+			if tc.header != "" {
+				req.Header.Set("X-Forwarded-For", tc.header)
+			}
+			if got := clientIP(req); got != tc.want {
+				t.Fatalf("clientIP = %q, want %q", got, tc.want)
 			}
 		})
 	}

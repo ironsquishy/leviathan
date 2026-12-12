@@ -5,9 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"mime"
+	"net"
 	"net/http"
+	"strconv"
+	"strings"
+	"time"
 
+	"github.com/ironsquishy/leviathan/internal/ratelimit"
 	"github.com/ironsquishy/leviathan/internal/service"
 )
 
@@ -17,11 +23,42 @@ const sessionCookie = "leviathan_session"
 // maxLoginBody caps the login request size; a username and password are tiny.
 const maxLoginBody = 4 << 10 // 4 KiB
 
+// Failed-login limits. The username limit protects one account from
+// guessing; the IP limit stops one machine from trying many usernames.
+const (
+	maxFailsPerUser = 5
+	maxFailsPerIP   = 20
+	failWindow      = 15 * time.Minute
+)
+
+// loginLimits holds the two failed-login limiters.
+type loginLimits struct {
+	byUser *ratelimit.Limiter
+	byIP   *ratelimit.Limiter
+}
+
 // authenticator is what the HTTP layer needs from the auth service.
 type authenticator interface {
 	Login(ctx context.Context, username, password string) (string, service.User, error)
 	Authenticate(ctx context.Context, token string) (service.User, error)
 	Logout(ctx context.Context, token string) error
+}
+
+func newLoginLimits() loginLimits {
+	return loginLimits{
+		byUser: ratelimit.New(maxFailsPerUser, failWindow),
+		byIP:   ratelimit.New(maxFailsPerIP, failWindow),
+	}
+}
+
+// clientIP returns the IP address of the machine that connected. It
+// ignores X-Forwarded-For, which any client can fake.
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
 }
 
 // withSession is middleware: it runs before every handler. If the request
@@ -66,7 +103,7 @@ type errorResponse struct {
 }
 
 // handleLogin checks credentials and sets the session cookie.
-func handleLogin(a authenticator, secure bool) http.HandlerFunc {
+func handleLogin(a authenticator, secure bool, limits loginLimits) http.HandlerFunc {
 	// Requiring JSON blocks cross-site HTML form posts (CSRF): a browser
 	// won't send application/json to another site without a CORS check.
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -83,8 +120,24 @@ func handleLogin(a authenticator, secure bool) http.HandlerFunc {
 			return
 		}
 
+		ip := clientIP(r)
+		user := strings.ToLower(req.Username)
+
+		// Check both limits before touching the password, so a locked
+		// account can't be guessed even with the right password.
+		okIP, waitIP := limits.byIP.Allow(ip)
+		okUser, waitUser := limits.byUser.Allow(user)
+		if !okIP || !okUser {
+			wait := max(waitIP, waitUser)
+			w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+			writeJSON(w, http.StatusTooManyRequests, errorResponse{Error: "too many login attempts, try again later"})
+			return
+		}
+
 		token, u, err := a.Login(r.Context(), req.Username, req.Password)
 		if errors.Is(err, service.ErrInvalidCredentials) {
+			limits.byIP.Fail(ip)
+			limits.byUser.Fail(user)
 			writeJSON(w, http.StatusUnauthorized, errorResponse{Error: err.Error()})
 			return
 		}
@@ -93,6 +146,8 @@ func handleLogin(a authenticator, secure bool) http.HandlerFunc {
 			writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "internal error"})
 			return
 		}
+
+		limits.byUser.Reset(user)
 
 		http.SetCookie(w, &http.Cookie{
 			Name:     sessionCookie,

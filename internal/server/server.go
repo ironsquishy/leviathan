@@ -47,7 +47,7 @@ func New(d Deps) http.Handler {
 		mux.Handle("GET /graphql", d.Playground)
 	}
 	mux.Handle("GET /", http.FileServerFS(web.Dist()))
-	mux.HandleFunc("POST /api/login", handleLogin(d.Auth, d.SecureCookies))
+	mux.HandleFunc("POST /api/login", handleLogin(d.Auth, d.SecureCookies, newLoginLimits()))
 	mux.HandleFunc("POST /api/logout", handleLogout(d.Auth, d.SecureCookies))
 
 	return withSession(d.Auth, mux)
