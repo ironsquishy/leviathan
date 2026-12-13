@@ -23,11 +23,13 @@ type healthResponse struct {
 	Status  string `json:"status"`
 	Version string `json:"version"`
 	DB      string `json:"db"`
+	Docker  string `json:"docker"`
 }
 
 // Deps are the pieces the HTTP layer is built from.
 type Deps struct {
 	DB         pinger
+	Docker     pinger
 	Auth       authenticator
 	GraphQL    http.Handler // mounted at POST /graphql
 	Playground http.Handler // optional; mounted at GET /graphql when set
@@ -41,7 +43,7 @@ type Deps struct {
 func New(d Deps) http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /api/health", handleHealth(d.DB))
+	mux.HandleFunc("GET /api/health", handleHealth(d.DB, d.Docker))
 	mux.Handle("POST /graphql", d.GraphQL)
 	if d.Playground != nil {
 		mux.Handle("GET /graphql", d.Playground)
@@ -53,16 +55,24 @@ func New(d Deps) http.Handler {
 	return withSession(d.Auth, mux)
 }
 
-// handleHealth reports app and database status; it returns 503 if the database is unreachable.
-func handleHealth(db pinger) http.HandlerFunc {
+// handleHealth reports app, database and Docker status. A database
+// failure returns 503: nothing works without it. A Docker failure still
+// returns 200 with status "degraded": login and the UI keep working, only
+// game servers can't be managed.
+func handleHealth(db, docker pinger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 
 		defer cancel()
 
-		resp := healthResponse{Status: "ok", Version: buildinfo.Version, DB: "ok"}
+		resp := healthResponse{Status: "ok", Version: buildinfo.Version, DB: "ok", Docker: "ok"}
 
 		status := http.StatusOK
+
+		if err := docker.PingContext(ctx); err != nil {
+			resp.Status = "degraded"
+			resp.Docker = "error"
+		}
 
 		if err := db.PingContext(ctx); err != nil {
 			resp.Status = "degraded"

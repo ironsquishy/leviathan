@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/ironsquishy/leviathan/internal/config"
+	"github.com/ironsquishy/leviathan/internal/docker"
 	"github.com/ironsquishy/leviathan/internal/graph"
 	"github.com/ironsquishy/leviathan/internal/server"
 	"github.com/ironsquishy/leviathan/internal/service"
@@ -73,8 +74,24 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 		fmt.Fprintf(log, "removed %d expired sessions\n", n)
 	}
 
+	dk, err := docker.New()
+	if err != nil {
+		return err
+	}
+
+	defer dk.Close()
+
+	// Docker may start after Leviathan, so a failed ping is a warning, not
+	// a reason to stop. /api/health keeps reporting the current state.
+	pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	if err := dk.PingContext(pingCtx); err != nil {
+		fmt.Fprintf(log, "warning: docker unavailable, game servers can't be managed: %v\n", err)
+	}
+	cancel()
+
 	deps := server.Deps{
 		DB:      db,
+		Docker:  dk,
 		Auth:    service.NewAuth(db),
 		GraphQL: graph.NewHandler(&graph.Resolver{Users: service.NewUsers(db)}, graph.Options{Dev: dev}),
 		// Browsers only send Secure cookies over HTTPS, so plain-http dev

@@ -37,7 +37,7 @@ func (f fakeAuth) Authenticate(ctx context.Context, token string) (service.User,
 func (fakeAuth) Logout(ctx context.Context, token string) error { return nil }
 
 func newTestServer(a authenticator, gql http.Handler) http.Handler {
-	return New(Deps{DB: fakeDB{}, Auth: a, GraphQL: gql, SecureCookies: true})
+	return New(Deps{DB: fakeDB{}, Docker: fakeDB{}, Auth: a, GraphQL: gql, SecureCookies: true})
 }
 
 func TestLogin(t *testing.T) {

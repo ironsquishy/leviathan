@@ -10,7 +10,8 @@ import (
 	"testing"
 )
 
-// fakeDB satisfies the pinger interface without a real database.
+// fakeDB satisfies the pinger interface without a real database. It
+// stands in for Docker too, since both only need PingContext.
 type fakeDB struct{ err error }
 
 func (f fakeDB) PingContext(ctx context.Context) error { return f.err }
@@ -22,13 +23,17 @@ var okHandler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 func TestHealth(t *testing.T) {
 	tests := []struct {
 		name       string
-		pingErr    error
+		dbErr      error
+		dockerErr  error
 		wantCode   int
 		wantStatus string
 		wantDB     string
+		wantDocker string
 	}{
-		{name: "db up", pingErr: nil, wantCode: http.StatusOK, wantStatus: "ok", wantDB: "ok"},
-		{name: "db down", pingErr: errors.New("disk on fire"), wantCode: http.StatusServiceUnavailable, wantStatus: "degraded", wantDB: "error"},
+		{name: "all up", wantCode: http.StatusOK, wantStatus: "ok", wantDB: "ok", wantDocker: "ok"},
+		{name: "docker down", dockerErr: errors.New("no socket"), wantCode: http.StatusOK, wantStatus: "degraded", wantDB: "ok", wantDocker: "error"},
+		{name: "db down", dbErr: errors.New("disk on fire"), wantCode: http.StatusServiceUnavailable, wantStatus: "degraded", wantDB: "error", wantDocker: "ok"},
+		{name: "both down", dbErr: errors.New("disk on fire"), dockerErr: errors.New("no socket"), wantCode: http.StatusServiceUnavailable, wantStatus: "degraded", wantDB: "error", wantDocker: "error"},
 	}
 
 	for _, tc := range tests {
@@ -36,7 +41,7 @@ func TestHealth(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/health", nil)
 			rec := httptest.NewRecorder()
 
-			New(Deps{DB: fakeDB{err: tc.pingErr}, Auth: fakeAuth{}, GraphQL: http.NotFoundHandler()}).ServeHTTP(rec, req)
+			New(Deps{DB: fakeDB{err: tc.dbErr}, Docker: fakeDB{err: tc.dockerErr}, Auth: fakeAuth{}, GraphQL: http.NotFoundHandler()}).ServeHTTP(rec, req)
 
 			if rec.Code != tc.wantCode {
 				t.Fatalf("code = %d, want %d", rec.Code, tc.wantCode)
@@ -49,8 +54,8 @@ func TestHealth(t *testing.T) {
 			if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
 				t.Fatalf("decode body: %v", err)
 			}
-			if body.Status != tc.wantStatus || body.DB != tc.wantDB {
-				t.Fatalf("body = %+v, want status=%q db=%q", body, tc.wantStatus, tc.wantDB)
+			if body.Status != tc.wantStatus || body.DB != tc.wantDB || body.Docker != tc.wantDocker {
+				t.Fatalf("body = %+v, want status=%q db=%q docker=%q", body, tc.wantStatus, tc.wantDB, tc.wantDocker)
 			}
 		})
 	}
@@ -77,7 +82,7 @@ func TestRouting(t *testing.T) {
 			rec := httptest.NewRecorder()
 
 			// New(fakeDB{}).ServeHTTP(rec, req)
-			New(Deps{DB: fakeDB{}, Auth: fakeAuth{}, GraphQL: okHandler}).ServeHTTP(rec, req)
+			New(Deps{DB: fakeDB{}, Docker: fakeDB{}, Auth: fakeAuth{}, GraphQL: okHandler}).ServeHTTP(rec, req)
 
 			if rec.Code != tc.wantCode {
 				t.Fatalf("code = %d, want %d", rec.Code, tc.wantCode)
