@@ -176,7 +176,7 @@ func TestStartStop(t *testing.T) {
 		{name: "stop a running server", ctx: loggedIn(), stop: true, id: 1, wantStatus: StatusStopped},
 		{name: "unknown id", ctx: loggedIn(), id: 99, wantErr: ErrServerNotFound},
 		{name: "no container yet", ctx: loggedIn(), id: 3, wantErr: ErrNoContainer},
-		{name: "container removed outside Leviathan", ctx: loggedIn(), id: 4, wantErrMsg: "container is missing"},
+		{name: "container removed outside Leviathan", ctx: loggedIn(), id: 4, wantErr: ErrContainerMissing},
 		{name: "docker error", ctx: loggedIn(), id: 2, dockerErr: errors.New("no socket"), wantErrMsg: "no socket"},
 		{name: "not logged in", ctx: context.Background(), id: 2, wantErr: ErrUnauthenticated},
 	}

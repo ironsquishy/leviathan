@@ -60,6 +60,10 @@ var (
 
 	// ErrNoContainer means the server exists but has no container to run.
 	ErrNoContainer = errors.New("server has no container yet")
+
+	// ErrContainerMissing means the server's container was removed
+	// outside Leviathan, so it must be recreated.
+	ErrContainerMissing = errors.New("container is missing, recreate the server")
 )
 
 // serverStore is what Servers needs from the database
@@ -136,7 +140,7 @@ func (s *Servers) act(ctx context.Context, id int64, action func(context.Context
 
 	if err := action(ctx, r.ContainerID); err != nil {
 		if errors.Is(err, docker.ErrNotFound) {
-			return Server{}, fmt.Errorf("%s: container is missing, recreate the server", r.Name)
+			return Server{}, fmt.Errorf("%s: %w", r.Name, ErrContainerMissing)
 		}
 		return Server{}, err
 	}
