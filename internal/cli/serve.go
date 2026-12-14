@@ -90,10 +90,13 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 	cancel()
 
 	deps := server.Deps{
-		DB:      db,
-		Docker:  dk,
-		Auth:    service.NewAuth(db),
-		GraphQL: graph.NewHandler(&graph.Resolver{Users: service.NewUsers(db)}, graph.Options{Dev: dev}),
+		DB:     db,
+		Docker: dk,
+		Auth:   service.NewAuth(db),
+		GraphQL: graph.NewHandler(&graph.Resolver{
+			Users:   service.NewUsers(db),
+			Servers: service.NewServers(db, dk),
+		}, graph.Options{Dev: dev}),
 		// Browsers only send Secure cookies over HTTPS, so plain-http dev
 		// logins need this off. In production, put Leviathan behind HTTPS.
 		SecureCookies: !dev,

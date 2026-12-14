@@ -1,0 +1,176 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/ironsquishy/leviathan/internal/docker"
+	"github.com/ironsquishy/leviathan/internal/store"
+)
+
+// Status is a game server's state as Leviathan reports it. Docker has
+// seven container states; the dashboard only needs these.
+type Status string
+
+const (
+	StatusRunning    Status = "RUNNING"
+	StatusStopped    Status = "STOPPED"
+	StatusRestarting Status = "RESTARTING"
+	StatusNotCreated Status = "NOT_CREATED" // no container yet (created in 6d)
+	StatusMissing    Status = "MISSING"     // the container was removed outside Leviathan
+	StatusUnknown    Status = "UNKNOWN"     // Docker couldn't be asked
+)
+
+// statusFromDocker maps a Docker container state to a Status.
+func statusFromDocker(state string) Status {
+	switch state {
+	case "running":
+		return StatusRunning
+	case "restarting":
+		return StatusRestarting
+	case "created", "paused", "exited", "dead", "removing":
+		return StatusStopped
+	default:
+		return StatusUnknown
+	}
+}
+
+// Port is a published port: HostPort on the machine maps to ContainerPort.
+type Port struct {
+	HostPort      int
+	ContainerPort int
+	Protocol      string
+}
+
+// Server is a game server as the rest of the app sees it, with live status.
+type Server struct {
+	ID        int64
+	Name      string
+	Game      string
+	Status    Status
+	Ports     []Port
+	CreatedAt time.Time
+}
+
+var (
+	// ErrServerNotFound means no server has that ID.
+	ErrServerNotFound = errors.New("server not found")
+
+	// ErrNoContainer means the server exists but has no container to run.
+	ErrNoContainer = errors.New("server has no container yet")
+)
+
+// serverStore is what Servers needs from the database
+type serverStore interface {
+	ListServers(ctx context.Context) ([]store.Server, error)
+	GetServer(ctx context.Context, id int64) (store.Server, error)
+}
+
+// containers is what Servers needs from Docker.
+type containers interface {
+	ContainerState(ctx context.Context, id string) (string, error)
+	StartContainer(ctx context.Context, id string) error
+	StopContainer(ctx context.Context, id string) error
+}
+
+type Servers struct {
+	store  serverStore
+	docker containers
+}
+
+// NewServers returns a Servers service backed by s and d.
+func NewServers(s serverStore, d containers) *Servers {
+	return &Servers{store: s, docker: d}
+}
+
+// List returns every server with its live status. If Docker can't be
+// reached, servers are still listed, with StatusUnknown.
+func (s *Servers) List(ctx context.Context) ([]Server, error) {
+	if _, err := requireUser(ctx); err != nil {
+		return nil, err
+	}
+
+	rows, err := s.store.ListServers(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]Server, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, s.withStatus(ctx, r))
+	}
+
+	return out, nil
+}
+
+// Start starts a server's container and returns the server's new state.
+func (s *Servers) Start(ctx context.Context, id int64) (Server, error) {
+	return s.act(ctx, id, s.docker.StartContainer)
+}
+
+// Stop stops a server's container and returns the server's new state.
+// It can take up to 30 seconds while the game saves and shuts down.
+func (s *Servers) Stop(ctx context.Context, id int64) (Server, error) {
+	return s.act(ctx, id, s.docker.StopContainer)
+}
+
+// act runs one Docker action (start or stop) on server id. Passing the
+// method as a value avoids writing the same checks twice.
+func (s *Servers) act(ctx context.Context, id int64, action func(context.Context, string) error) (Server, error) {
+	if _, err := requireUser(ctx); err != nil {
+		return Server{}, err
+	}
+
+	r, err := s.store.GetServer(ctx, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return Server{}, ErrServerNotFound
+	}
+	if err != nil {
+		return Server{}, err
+	}
+	if r.ContainerID == "" {
+		return Server{}, ErrNoContainer
+	}
+
+	if err := action(ctx, r.ContainerID); err != nil {
+		if errors.Is(err, docker.ErrNotFound) {
+			return Server{}, fmt.Errorf("%s: container is missing, recreate the server", r.Name)
+		}
+		return Server{}, err
+	}
+
+	return s.withStatus(ctx, r), nil
+}
+
+// withStatus converts a store row and asks Docker for its live status.
+func (s *Servers) withStatus(ctx context.Context, r store.Server) Server {
+	srv := Server{
+		ID:        r.ID,
+		Name:      r.Name,
+		Game:      r.Game,
+		Status:    StatusNotCreated,
+		CreatedAt: r.CreatedAt,
+	}
+
+	for _, p := range r.Ports {
+		srv.Ports = append(srv.Ports, Port(p)) // same fields, so a direct conversion works
+	}
+
+	if r.ContainerID == "" {
+		return srv
+	}
+
+	state, err := s.docker.ContainerState(ctx, r.ContainerID)
+	switch {
+	case errors.Is(err, docker.ErrNotFound):
+		srv.Status = StatusMissing
+	case err != nil:
+		srv.Status = StatusUnknown
+	default:
+		srv.Status = statusFromDocker(state)
+	}
+
+	return srv
+}

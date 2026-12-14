@@ -2,6 +2,32 @@
 
 package model
 
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"strconv"
+)
+
+// A game server Leviathan manages. Named GameServer to avoid confusion with ServerInfo.
+type GameServer struct {
+	ID        string       `json:"id"`
+	Name      string       `json:"name"`
+	Game      string       `json:"game"`
+	Status    ServerStatus `json:"status"`
+	Ports     []*Port      `json:"ports"`
+	CreatedAt string       `json:"createdAt"`
+}
+
+type Mutation struct {
+}
+
+type Port struct {
+	HostPort      int    `json:"hostPort"`
+	ContainerPort int    `json:"containerPort"`
+	Protocol      string `json:"protocol"`
+}
+
 type Query struct {
 }
 
@@ -15,4 +41,70 @@ type User struct {
 	ID        string `json:"id"`
 	Username  string `json:"username"`
 	CreatedAt string `json:"createdAt"`
+}
+
+type ServerStatus string
+
+const (
+	ServerStatusRunning    ServerStatus = "RUNNING"
+	ServerStatusStopped    ServerStatus = "STOPPED"
+	ServerStatusRestarting ServerStatus = "RESTARTING"
+	// No container yet.
+	ServerStatusNotCreated ServerStatus = "NOT_CREATED"
+	// The container was removed outside Leviathan.
+	ServerStatusMissing ServerStatus = "MISSING"
+	// Docker couldn't be reached.
+	ServerStatusUnknown ServerStatus = "UNKNOWN"
+)
+
+var AllServerStatus = []ServerStatus{
+	ServerStatusRunning,
+	ServerStatusStopped,
+	ServerStatusRestarting,
+	ServerStatusNotCreated,
+	ServerStatusMissing,
+	ServerStatusUnknown,
+}
+
+func (e ServerStatus) IsValid() bool {
+	switch e {
+	case ServerStatusRunning, ServerStatusStopped, ServerStatusRestarting, ServerStatusNotCreated, ServerStatusMissing, ServerStatusUnknown:
+		return true
+	}
+	return false
+}
+
+func (e ServerStatus) String() string {
+	return string(e)
+}
+
+func (e *ServerStatus) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = ServerStatus(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid ServerStatus", str)
+	}
+	return nil
+}
+
+func (e ServerStatus) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *ServerStatus) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e ServerStatus) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }

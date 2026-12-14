@@ -1,0 +1,42 @@
+# Game servers. All fields and mutations require login.
+
+extend type Query {
+  "Every game server, with its live status from Docker."
+  servers: [GameServer!]!
+}
+
+type Mutation {
+  "Start a server's container. Returns the server's new state."
+  startServer(id: ID!): GameServer!
+
+  "Stop a server (it gets 30 seconds to save). Returns its new state."
+  stopServer(id: ID!): GameServer!
+}
+
+"A game server Leviathan manages. Named GameServer to avoid confusion with ServerInfo."
+type GameServer {
+  id: ID!
+  name: String!
+  game: String!
+  status: ServerStatus!
+  ports: [Port!]!
+  createdAt: String!
+}
+
+enum ServerStatus {
+  RUNNING
+  STOPPED
+  RESTARTING
+  "No container yet."
+  NOT_CREATED
+  "The container was removed outside Leviathan."
+  MISSING
+  "Docker couldn't be reached."
+  UNKNOWN
+}
+
+type Port {
+  hostPort: Int!
+  containerPort: Int!
+  protocol: String!
+}

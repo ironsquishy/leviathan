@@ -2,6 +2,7 @@ package docker
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
@@ -39,5 +40,30 @@ func TestPingLive(t *testing.T) {
 
 	if err := c.PingContext(ctx); err != nil {
 		t.Skipf("docker not running: %v", err)
+	}
+}
+
+// TestMissingContainerLive checks that Docker's "no such container" error
+// becomes ErrNotFound. Skipped when Docker isn't running.
+func TestMissingContainerLive(t *testing.T) {
+	c, err := New()
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	defer c.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := c.PingContext(ctx); err != nil {
+		t.Skipf("docker not running: %v", err)
+	}
+
+	const id = "leviathan-test-container-that-does-not-exist"
+	if _, err := c.ContainerState(ctx, id); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("ContainerState err = %v, want ErrNotFound", err)
+	}
+	if err := c.StartContainer(ctx, id); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("StartContainer err = %v, want ErrNotFound", err)
 	}
 }

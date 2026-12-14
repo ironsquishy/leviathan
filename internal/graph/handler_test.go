@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ironsquishy/leviathan/internal/graph/model"
 	"github.com/ironsquishy/leviathan/internal/service"
 )
 
@@ -20,6 +21,36 @@ type fakeUsers struct {
 
 func (f fakeUsers) List(ctx context.Context) ([]service.User, error) {
 	return f.users, f.err
+}
+
+// fakeServers satisfies serverService. It records the id it was asked
+// to start or stop.
+type fakeServers struct {
+	servers []service.Server
+	err     error
+	gotID   *int64
+}
+
+func (f fakeServers) List(ctx context.Context) ([]service.Server, error) {
+	return f.servers, f.err
+}
+
+func (f fakeServers) Start(ctx context.Context, id int64) (service.Server, error) {
+	return f.act(id, service.StatusRunning)
+}
+
+func (f fakeServers) Stop(ctx context.Context, id int64) (service.Server, error) {
+	return f.act(id, service.StatusStopped)
+}
+
+func (f fakeServers) act(id int64, status service.Status) (service.Server, error) {
+	if f.gotID != nil {
+		*f.gotID = id
+	}
+	if f.err != nil {
+		return service.Server{}, f.err
+	}
+	return service.Server{ID: id, Name: "mc", Game: "minecraft", Status: status}, nil
 }
 
 // gqlResponse is the standard GraphQL response envelope.
@@ -58,6 +89,7 @@ func TestQueries(t *testing.T) {
 		name      string
 		ctx       context.Context
 		users     fakeUsers
+		servers   fakeServers
 		dev       bool
 		query     string
 		wantData  string // substring expected in data; "" means don't check
@@ -96,6 +128,41 @@ func TestQueries(t *testing.T) {
 			wantError: "not logged in",
 		},
 		{
+			name: "servers",
+			ctx:  loggedIn,
+			servers: fakeServers{servers: []service.Server{{
+				ID: 1, Name: "mc", Game: "minecraft", Status: service.StatusRunning, CreatedAt: created,
+				Ports: []service.Port{{HostPort: 25565, ContainerPort: 25565, Protocol: "tcp"}},
+			}}},
+			query:    `{ servers { id name status ports { hostPort protocol } } }`,
+			wantData: `{"servers":[{"id":"1","name":"mc","status":"RUNNING","ports":[{"hostPort":25565,"protocol":"tcp"}]}]}`,
+		},
+		{
+			name:     "startServer",
+			ctx:      loggedIn,
+			query:    `mutation { startServer(id: "1") { id status } }`,
+			wantData: `{"startServer":{"id":"1","status":"RUNNING"}}`,
+		},
+		{
+			name:     "stopServer",
+			ctx:      loggedIn,
+			query:    `mutation { stopServer(id: "1") { status } }`,
+			wantData: `{"stopServer":{"status":"STOPPED"}}`,
+		},
+		{
+			name:      "bad id",
+			ctx:       loggedIn,
+			query:     `mutation { startServer(id: "abc") { id } }`,
+			wantError: "invalid id",
+		},
+		{
+			name:      "service error",
+			ctx:       loggedIn,
+			servers:   fakeServers{err: service.ErrNoContainer},
+			query:     `mutation { startServer(id: "3") { id } }`,
+			wantError: "server has no container yet",
+		},
+		{
 			name:      "introspection off by default",
 			ctx:       anon,
 			query:     `{ __schema { queryType { name } } }`,
@@ -112,7 +179,7 @@ func TestQueries(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewHandler(&Resolver{Users: tc.users}, Options{Dev: tc.dev})
+			h := NewHandler(&Resolver{Users: tc.users, Servers: tc.servers}, Options{Dev: tc.dev})
 			resp := do(t, tc.ctx, h, tc.query)
 
 			if tc.wantError == "" && len(resp.Errors) > 0 {
@@ -127,5 +194,34 @@ func TestQueries(t *testing.T) {
 				t.Fatalf("data = %s, want it to contain %s", resp.Data, tc.wantData)
 			}
 		})
+	}
+}
+
+// TestStatusValues checks that every service status is a valid GraphQL
+// enum value, so toModelServer's plain conversion is safe.
+func TestStatusValues(t *testing.T) {
+	all := []service.Status{
+		service.StatusRunning, service.StatusStopped, service.StatusRestarting,
+		service.StatusNotCreated, service.StatusMissing, service.StatusUnknown,
+	}
+	for _, s := range all {
+		if !model.ServerStatus(s).IsValid() {
+			t.Errorf("service status %q is not in the GraphQL ServerStatus enum", s)
+		}
+	}
+	if len(all) != len(model.AllServerStatus) {
+		t.Errorf("service has %d statuses, GraphQL enum has %d", len(all), len(model.AllServerStatus))
+	}
+}
+
+func TestMutationPassesID(t *testing.T) {
+	var got int64
+	h := NewHandler(&Resolver{Servers: fakeServers{gotID: &got}}, Options{})
+	ctx := service.WithUser(context.Background(), service.User{ID: 1})
+
+	do(t, ctx, h, `mutation { stopServer(id: "42") { id } }`)
+
+	if got != 42 {
+		t.Fatalf("service got id %d, want 42", got)
 	}
 }
