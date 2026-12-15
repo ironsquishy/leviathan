@@ -1,0 +1,45 @@
+name: Bug report
+description: Something is broken in Leviathan or the installer.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run ...
+        2. Click ...
+        3. See error
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `leviathan version`
+      placeholder: leviathan v0.1.0 (commit: abc1234, built: ...)
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: OS and architecture
+      placeholder: Ubuntu 26.04, x86_64
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Dashboard UI, Game servers / Docker, Login / accounts, Installer / update, Docs site, Other]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`journalctl -u leviathan -n 100`. Remove anything private."
+      render: text

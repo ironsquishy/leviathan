@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a new feature or game template.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: The problem or goal, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution
+  - type: input
+    id: game
+    attributes:
+      label: Game (for template requests)
+      placeholder: e.g. Satisfactory

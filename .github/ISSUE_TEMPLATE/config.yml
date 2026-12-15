@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Docs
+    url: https://github.com/ironsquishy/leviathan/tree/main/site/src/content/docs/docs
+    about: Install, update and setup guides.
