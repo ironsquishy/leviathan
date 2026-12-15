@@ -1,0 +1,333 @@
+---
+import '@fontsource/saira-stencil-one/400.css';
+import '@fontsource/rajdhani/600.css';
+import '@fontsource/rajdhani/700.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import { INSTALL_CMD, REPO_URL } from '../consts';
+
+const features = [
+  { code: 'HULL-01', title: 'One binary', body: 'A single Go binary with the web UI built in. No runtime, no stack to babysit.' },
+  { code: 'HULL-02', title: 'Docker isolation', body: 'Every game server runs in its own container, so a crash or a mod never touches the host.' },
+  { code: 'HULL-03', title: 'Ranks & permissions', body: 'Admiral, Captain, Operator, Crew, Visitor. Hand out power, console or file access per server.' },
+  { code: 'HULL-04', title: 'Locked hatches', body: 'Argon2id passwords, hashed sessions and login rate limiting. TOTP 2FA is on the way.' },
+  { code: 'HULL-05', title: 'Live console', body: 'Start, stop and watch logs from the browser. No SSH session needed for your friends.' },
+  { code: 'HULL-06', title: 'Public by design', body: 'Bring a domain and forward a port. Built to sit on the open internet behind HTTPS.' },
+];
+
+const games = [
+  { name: 'Minecraft', note: 'Java edition' },
+  { name: 'Valheim', note: 'Dedicated server' },
+  { name: 'Project Zomboid', note: 'Workshop mods' },
+  { name: 'More', note: 'Template driven' },
+];
+
+const steps = [
+  { n: '01', title: 'Prep the hull', body: 'A 64-bit Linux box with systemd and Docker.', cmd: 'docker --version' },
+  { n: '02', title: 'Run the installer', body: 'Downloads the release, checks its SHA256 and starts the service.', cmd: INSTALL_CMD },
+  { n: '03', title: 'Commission the Admiral', body: 'Create the owner account, then open port 8080.', cmd: 'sudo -u leviathan leviathan user create <callsign> --config /etc/leviathan/config.toml' },
+];
+
+const ops = [
+  { label: 'Update', cmd: `${INSTALL_CMD} -s -- update` },
+  { label: 'Reinstall', cmd: `${INSTALL_CMD} -s -- reinstall` },
+  { label: 'Uninstall', cmd: `${INSTALL_CMD} -s -- uninstall` },
+  { label: 'Purge', cmd: `${INSTALL_CMD} -s -- uninstall --purge`, danger: true },
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <title>Leviathan · Your servers, in the deep</title>
+  <meta name="description" content="Self-hosted game server dashboard for Linux. Install with one command, invite your crew, run Minecraft, Valheim, Project Zomboid and more." />
+</head>
+<body>
+  <div class="hazard" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M16 2 30 16 16 30 2 16Z" /><path d="M16 9 23 16 16 23 9 16Z" fill="currentColor" fill-opacity=".25" />
+      </svg>
+      <span>Leviathan</span>
+    </a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="/docs/quick-start/">Docs</a>
+      <a href={REPO_URL} class="ghost">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="tag"><span class="lamp"></span>Pre-release · v0.x · Linux only</p>
+        <h1>Leviathan</h1>
+        <p class="tagline">Your servers, in the deep.</p>
+        <p class="lede">
+          A self-hosted dashboard for running game servers with your friends.
+          One command to install, a browser to command it, and ranks so the right crew
+          can push the right buttons.
+        </p>
+
+        <div class="cmd plate" data-copy={INSTALL_CMD}>
+          <span class="prompt">$</span>
+          <code>{INSTALL_CMD}</code>
+          <button type="button" class="copy" aria-label="Copy install command">Copy</button>
+        </div>
+        <p class="small">
+          Read it first: <a href="/docs/install-script/">what the installer does</a> ·
+          <a href="/install.sh">view source</a>
+        </p>
+
+        <div class="cta">
+          <a class="btn primary" href="/docs/quick-start/">Quick start</a>
+          <a class="btn" href="/docs/requirements/">Requirements</a>
+        </div>
+      </div>
+
+      <div class="sonar" aria-hidden="true">
+        <svg viewBox="0 0 400 400">
+          <defs>
+            <radialGradient id="sweep" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#3FE0F0" stop-opacity=".35" />
+              <stop offset="100%" stop-color="#3FE0F0" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="200" cy="200" r="190" class="ring" />
+          <circle cx="200" cy="200" r="140" class="ring" />
+          <circle cx="200" cy="200" r="90" class="ring" />
+          <circle cx="200" cy="200" r="40" class="ring" />
+          <line x1="10" y1="200" x2="390" y2="200" class="ring" />
+          <line x1="200" y1="10" x2="200" y2="390" class="ring" />
+          <g class="beam"><path d="M200 200 L200 10 A190 190 0 0 1 334 66 Z" fill="url(#sweep)" /></g>
+          <g class="contacts">
+            <rect x="268" y="112" width="8" height="8" transform="rotate(45 272 116)" />
+            <rect x="120" y="250" width="8" height="8" transform="rotate(45 124 254)" />
+            <rect x="290" y="270" width="8" height="8" transform="rotate(45 294 274)" class="warn" />
+          </g>
+          <text x="282" y="108">MC-01 · ONLINE</text>
+          <text x="134" y="250">VH-02 · ONLINE</text>
+          <text x="200" y="296" class="warn">PZ-03 · 87% MEM</text>
+        </svg>
+        <div class="depth">DEPTH <b>-2,140 M</b></div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features" class="section">
+      <h2 class="section-title"><span>//</span> Built for the deep</h2>
+      <div class="grid">
+        {features.map((f) => (
+          <article class="plate feature">
+            <i class="rivet tl"></i><i class="rivet tr"></i><i class="rivet bl"></i><i class="rivet br"></i>
+            <p class="code">{f.code}</p>
+            <h3>{f.title}</h3>
+            <p>{f.body}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- GAMES -->
+    <section class="section">
+      <h2 class="section-title"><span>//</span> First contacts</h2>
+      <div class="games">
+        {games.map((g) => (
+          <div class="game plate">
+            <span class="name">{g.name}</span>
+            <span class="note">{g.note}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- INSTALL -->
+    <section id="install" class="section">
+      <h2 class="section-title"><span>//</span> Dive in three steps</h2>
+      <ol class="steps">
+        {steps.map((s) => (
+          <li class="plate step">
+            <span class="n">{s.n}</span>
+            <div>
+              <h3>{s.title}</h3>
+              <p>{s.body}</p>
+              <pre><code>{s.cmd}</code></pre>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <!-- OPS -->
+    <section class="section">
+      <h2 class="section-title"><span>//</span> Maintenance hatch</h2>
+      <p class="muted">The same script handles the lifecycle. Config and game data are kept unless you purge.</p>
+      <div class="ops">
+        {ops.map((o) => (
+          <div class={`op plate${o.danger ? ' danger' : ''}`}>
+            <span class="label">{o.label}</span>
+            <code>{o.cmd}</code>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Leviathan · self-hosted, invite-only</span>
+    <span><a href="/docs/quick-start/">Docs</a> · <a href={REPO_URL}>Source</a> · <a href={`${REPO_URL}/releases`}>Releases</a></span>
+  </footer>
+
+  <script>
+    document.querySelectorAll<HTMLElement>('[data-copy]').forEach((el) => {
+      const btn = el.querySelector('button');
+      btn?.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(el.dataset.copy ?? '');
+        btn.textContent = 'Copied';
+        setTimeout(() => (btn.textContent = 'Copy'), 1500);
+      });
+    });
+  </script>
+
+  <style is:global>
+    :root {
+      --void: #07090d; --panel: #0c1119; --line: #1a2230; --text: #d7e0ea;
+      --muted: #8a97a8; --cyan: #3fe0f0; --amber: #f5a524; --red: #ff4d5e;
+      --chamfer: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+      --chamfer-sm: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; color: var(--text); font: 16px/1.6 'Inter', system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 60% at 70% 0%, rgba(63, 224, 240, 0.08), transparent 70%),
+        linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 48px 48px,
+        linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 48px 48px,
+        var(--void);
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code, pre { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    h1, h2, h3 { margin: 0; }
+
+    .hazard { height: 6px; background: repeating-linear-gradient(-45deg, var(--amber) 0 12px, var(--void) 12px 24px); }
+
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      max-width: 1180px; margin: 0 auto; padding: 1.1rem 1.5rem;
+    }
+    .brand { display: flex; align-items: center; gap: .6rem; color: var(--cyan); }
+    .brand span { font-family: 'Saira Stencil One', sans-serif; font-size: 1.35rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text); }
+    .nav nav { display: flex; gap: 1.6rem; align-items: center; }
+    .nav nav a {
+      color: var(--muted); font: 600 .95rem 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: .12em;
+    }
+    .nav nav a:hover { color: var(--text); text-decoration: none; }
+    .nav nav a.ghost { color: var(--cyan); border: 1px solid var(--cyan); padding: .35rem .9rem; clip-path: var(--chamfer-sm); }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; }
+
+    .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 3rem; align-items: center; padding: 4.5rem 0 5rem; }
+    .hero-copy { min-width: 0; }
+    .tag { display: inline-flex; align-items: center; gap: .55rem; margin: 0 0 1.2rem; color: var(--amber);
+      font: .78rem 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: .16em;
+      border: 1px solid rgba(245,165,36,.4); padding: .35rem .8rem; clip-path: var(--chamfer-sm); }
+    .lamp { width: 8px; height: 8px; background: var(--amber); box-shadow: 0 0 10px var(--amber); animation: blink 2s infinite; }
+    @keyframes blink { 50% { opacity: .3; } }
+    .hero h1 { font-family: 'Saira Stencil One', sans-serif; font-weight: 400; font-size: clamp(3.2rem, 8vw, 6.2rem);
+      line-height: .95; letter-spacing: .08em; text-transform: uppercase; }
+    .tagline { margin: .6rem 0 1.4rem; font: 700 clamp(1.3rem, 2.6vw, 1.8rem) 'Rajdhani', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); }
+    .lede { color: var(--muted); max-width: 36rem; margin: 0 0 2rem; font-size: 1.07rem; }
+
+    .plate { background: var(--panel); border: 1px solid var(--line); clip-path: var(--chamfer); position: relative; }
+    .cmd { display: flex; align-items: center; gap: .8rem; padding: .9rem 1rem; overflow: hidden; border-color: #23506a;
+      box-shadow: inset 0 0 0 1px rgba(63,224,240,.08); }
+    .cmd .prompt { color: var(--cyan); font-family: 'JetBrains Mono', monospace; }
+    .cmd code { flex: 1; font-size: .82rem; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .copy { background: var(--cyan); color: var(--void); border: 0; padding: .45rem .9rem; cursor: pointer;
+      font: 700 .82rem 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: .12em; clip-path: var(--chamfer-sm); }
+    .copy:hover { filter: brightness(1.15); }
+    .small { font-size: .85rem; color: var(--muted); margin: .7rem 0 2rem; }
+
+    .cta { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .btn { display: inline-block; padding: .8rem 1.6rem; border: 1px solid var(--line); color: var(--text); clip-path: var(--chamfer-sm);
+      font: 700 1rem 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: .14em; background: var(--panel); }
+    .btn:hover { border-color: var(--cyan); text-decoration: none; }
+    .btn.primary { background: var(--cyan); color: var(--void); border-color: var(--cyan); }
+
+    .sonar { position: relative; aspect-ratio: 1; border: 1px solid var(--line); background: radial-gradient(circle, #0b1820 0%, var(--panel) 70%);
+      clip-path: var(--chamfer); padding: 1rem; }
+    .sonar svg { width: 100%; height: 100%; }
+    .sonar .ring { fill: none; stroke: rgba(63,224,240,.22); stroke-width: 1; }
+    .sonar .beam { transform-origin: 200px 200px; animation: sweep 6s linear infinite; }
+    @keyframes sweep { to { transform: rotate(360deg); } }
+    .sonar .contacts rect { fill: var(--cyan); }
+    .sonar .contacts .warn { fill: var(--amber); }
+    .sonar text { fill: var(--muted); font: 10px 'JetBrains Mono', monospace; letter-spacing: .08em; }
+    .sonar text.warn { fill: var(--amber); }
+    .depth { position: absolute; left: 1.2rem; bottom: 1rem; font: .75rem 'JetBrains Mono', monospace; color: var(--muted); letter-spacing: .14em; }
+    .depth b { color: var(--cyan); font-weight: 400; }
+
+    .section { padding: 3.5rem 0; border-top: 1px solid var(--line); }
+    .section-title { font: 700 1.9rem 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: .1em; margin-bottom: 2rem; }
+    .section-title span { color: var(--cyan); font: 1rem 'JetBrains Mono', monospace; vertical-align: middle; margin-right: .5rem; }
+    .muted { color: var(--muted); margin: -1rem 0 1.5rem; }
+
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+    .feature { padding: 1.6rem 1.5rem 1.4rem; }
+    .feature .code { margin: 0 0 .6rem; font: .72rem 'JetBrains Mono', monospace; color: var(--cyan); letter-spacing: .16em; }
+    .feature h3 { font: 700 1.3rem 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: .08em; margin-bottom: .4rem; }
+    .feature p:last-child { margin: 0; color: var(--muted); font-size: .95rem; }
+    .rivet { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #2a3546; box-shadow: inset 0 1px 0 #3c4a5e; }
+    .rivet.tl { top: 8px; left: 8px; } .rivet.tr { top: 8px; right: 22px; }
+    .rivet.bl { bottom: 8px; left: 22px; } .rivet.br { bottom: 8px; right: 8px; }
+
+    .games { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .game { padding: 1.3rem 1.2rem; display: flex; flex-direction: column; gap: .2rem; border-left: 3px solid var(--cyan); }
+    .game .name { font: 700 1.25rem 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: .08em; }
+    .game .note { font: .72rem 'JetBrains Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
+
+    .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+    .step { display: grid; grid-template-columns: 5rem 1fr; gap: 1rem; padding: 1.4rem 1.5rem; align-items: start; }
+    .step .n { font: 2.4rem 'Saira Stencil One', sans-serif; color: var(--cyan); line-height: 1; }
+    .step h3 { font: 700 1.25rem 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: .08em; }
+    .step p { margin: .2rem 0 .8rem; color: var(--muted); }
+    .step pre { margin: 0; padding: .7rem .9rem; background: var(--void); border: 1px solid var(--line); overflow-x: auto; font-size: .8rem; }
+
+    .ops { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    .op { padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: .4rem; overflow: hidden; }
+    .op .label { font: 700 1rem 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: .14em; color: var(--cyan); }
+    .op code { font-size: .74rem; color: var(--muted); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+    .op.danger { border-color: rgba(255,77,94,.45); }
+    .op.danger .label { color: var(--red); }
+
+    .footer { max-width: 1180px; margin: 2rem auto 0; padding: 1.5rem; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+      font: .78rem 'JetBrains Mono', monospace; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-top: 2.5rem; }
+      .sonar { max-width: 420px; }
+      .grid, .games { grid-template-columns: repeat(2, 1fr); }
+      .ops { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .grid, .games { grid-template-columns: 1fr; }
+      .nav nav a:not(.ghost) { display: none; }
+      .step { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sonar .beam, .lamp { animation: none; }
+    }
+  </style>
+</body>
+</html>
