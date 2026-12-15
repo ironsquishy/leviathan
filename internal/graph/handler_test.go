@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ironsquishy/leviathan/internal/games"
 	"github.com/ironsquishy/leviathan/internal/graph/model"
 	"github.com/ironsquishy/leviathan/internal/service"
 )
@@ -41,6 +42,13 @@ func (f fakeServers) Start(ctx context.Context, id int64) (service.Server, error
 
 func (f fakeServers) Stop(ctx context.Context, id int64) (service.Server, error) {
 	return f.act(id, service.StatusStopped)
+}
+
+func (f fakeServers) Create(ctx context.Context, in service.CreateInput) (service.Server, error) {
+	if f.err != nil {
+		return service.Server{}, f.err
+	}
+	return service.Server{ID: 9, Name: in.Name, Game: in.Game, Status: service.StatusStopped, Settings: in.Settings}, nil
 }
 
 func (f fakeServers) act(id int64, status service.Status) (service.Server, error) {
@@ -163,6 +171,24 @@ func TestQueries(t *testing.T) {
 			wantError: "server has no container yet",
 		},
 		{
+			name:     "games lists templates and their settings",
+			ctx:      loggedIn,
+			query:    `{ games { key settings { key type options min max } } }`,
+			wantData: `{"key":"max_players","type":"INT","options":[],"min":1,"max":100}`,
+		},
+		{
+			name:     "createServer",
+			ctx:      loggedIn,
+			query:    `mutation { createServer(input: {name: "mc", game: "minecraft", settings: [{key: "difficulty", value: "hard"}]}) { id name status settings { key value } } }`,
+			wantData: `{"createServer":{"id":"9","name":"mc","status":"STOPPED","settings":[{"key":"difficulty","value":"hard"}]}}`,
+		},
+		{
+			name:      "createServer rejects a repeated setting",
+			ctx:       loggedIn,
+			query:     `mutation { createServer(input: {name: "mc", game: "minecraft", settings: [{key: "motd", value: "a"}, {key: "motd", value: "b"}]}) { id } }`,
+			wantError: `setting "motd" given twice`,
+		},
+		{
 			name:      "introspection off by default",
 			ctx:       anon,
 			query:     `{ __schema { queryType { name } } }`,
@@ -223,5 +249,19 @@ func TestMutationPassesID(t *testing.T) {
 
 	if got != 42 {
 		t.Fatalf("service got id %d, want 42", got)
+	}
+}
+
+// TestSettingTypeValues checks the games package's setting types match the
+// GraphQL SettingType enum, like TestStatusValues does for statuses.
+func TestSettingTypeValues(t *testing.T) {
+	all := []games.SettingType{games.TypeString, games.TypeInt, games.TypeBool, games.TypeEnum}
+	for _, st := range all {
+		if !model.SettingType(st).IsValid() {
+			t.Errorf("setting type %q is not in the GraphQL SettingType enum", st)
+		}
+	}
+	if len(all) != len(model.AllSettingType) {
+		t.Errorf("games has %d types, GraphQL enum has %d", len(all), len(model.AllSettingType))
 	}
 }

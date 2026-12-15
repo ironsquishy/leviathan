@@ -36,18 +36,39 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	Game struct {
+		Key      func(childComplexity int) int
+		Name     func(childComplexity int) int
+		Settings func(childComplexity int) int
+	}
+
 	GameServer struct {
 		CreatedAt func(childComplexity int) int
 		Game      func(childComplexity int) int
 		ID        func(childComplexity int) int
 		Name      func(childComplexity int) int
 		Ports     func(childComplexity int) int
+		Settings  func(childComplexity int) int
 		Status    func(childComplexity int) int
 	}
 
+	GameSetting struct {
+		Default  func(childComplexity int) int
+		Help     func(childComplexity int) int
+		Key      func(childComplexity int) int
+		Label    func(childComplexity int) int
+		Max      func(childComplexity int) int
+		Min      func(childComplexity int) int
+		Options  func(childComplexity int) int
+		Required func(childComplexity int) int
+		Secret   func(childComplexity int) int
+		Type     func(childComplexity int) int
+	}
+
 	Mutation struct {
-		StartServer func(childComplexity int, id string) int
-		StopServer  func(childComplexity int, id string) int
+		CreateServer func(childComplexity int, input model.CreateServerInput) int
+		StartServer  func(childComplexity int, id string) int
+		StopServer   func(childComplexity int, id string) int
 	}
 
 	Port struct {
@@ -57,6 +78,7 @@ type ComplexityRoot struct {
 	}
 
 	Query struct {
+		Games      func(childComplexity int) int
 		Me         func(childComplexity int) int
 		ServerInfo func(childComplexity int) int
 		Servers    func(childComplexity int) int
@@ -67,6 +89,11 @@ type ComplexityRoot struct {
 		BuiltAt func(childComplexity int) int
 		Commit  func(childComplexity int) int
 		Version func(childComplexity int) int
+	}
+
+	SettingValue struct {
+		Key   func(childComplexity int) int
+		Value func(childComplexity int) int
 	}
 
 	User struct {
@@ -83,11 +110,13 @@ type ComplexityRoot struct {
 type MutationResolver interface {
 	StartServer(ctx context.Context, id string) (*model.GameServer, error)
 	StopServer(ctx context.Context, id string) (*model.GameServer, error)
+	CreateServer(ctx context.Context, input model.CreateServerInput) (*model.GameServer, error)
 }
 type QueryResolver interface {
 	ServerInfo(ctx context.Context) (*model.ServerInfo, error)
 	Me(ctx context.Context) (*model.User, error)
 	Users(ctx context.Context) ([]*model.User, error)
+	Games(ctx context.Context) ([]*model.Game, error)
 	Servers(ctx context.Context) ([]*model.GameServer, error)
 }
 
@@ -108,6 +137,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
 	switch typeName + "." + field {
+
+	case "Game.key":
+		if e.ComplexityRoot.Game.Key == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Game.Key(childComplexity), true
+	case "Game.name":
+		if e.ComplexityRoot.Game.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Game.Name(childComplexity), true
+	case "Game.settings":
+		if e.ComplexityRoot.Game.Settings == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Game.Settings(childComplexity), true
 
 	case "GameServer.createdAt":
 		if e.ComplexityRoot.GameServer.CreatedAt == nil {
@@ -139,6 +187,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.GameServer.Ports(childComplexity), true
+	case "GameServer.settings":
+		if e.ComplexityRoot.GameServer.Settings == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameServer.Settings(childComplexity), true
 	case "GameServer.status":
 		if e.ComplexityRoot.GameServer.Status == nil {
 			break
@@ -146,6 +200,78 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.GameServer.Status(childComplexity), true
 
+	case "GameSetting.default":
+		if e.ComplexityRoot.GameSetting.Default == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Default(childComplexity), true
+	case "GameSetting.help":
+		if e.ComplexityRoot.GameSetting.Help == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Help(childComplexity), true
+	case "GameSetting.key":
+		if e.ComplexityRoot.GameSetting.Key == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Key(childComplexity), true
+	case "GameSetting.label":
+		if e.ComplexityRoot.GameSetting.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Label(childComplexity), true
+	case "GameSetting.max":
+		if e.ComplexityRoot.GameSetting.Max == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Max(childComplexity), true
+	case "GameSetting.min":
+		if e.ComplexityRoot.GameSetting.Min == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Min(childComplexity), true
+	case "GameSetting.options":
+		if e.ComplexityRoot.GameSetting.Options == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Options(childComplexity), true
+	case "GameSetting.required":
+		if e.ComplexityRoot.GameSetting.Required == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Required(childComplexity), true
+	case "GameSetting.secret":
+		if e.ComplexityRoot.GameSetting.Secret == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Secret(childComplexity), true
+	case "GameSetting.type":
+		if e.ComplexityRoot.GameSetting.Type == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Type(childComplexity), true
+
+	case "Mutation.createServer":
+		if e.ComplexityRoot.Mutation.CreateServer == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_createServer_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.CreateServer(childComplexity, args["input"].(model.CreateServerInput)), true
 	case "Mutation.startServer":
 		if e.ComplexityRoot.Mutation.StartServer == nil {
 			break
@@ -187,6 +313,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Port.Protocol(childComplexity), true
+
+	case "Query.games":
+		if e.ComplexityRoot.Query.Games == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.Games(childComplexity), true
 
 	case "Query.me":
 		if e.ComplexityRoot.Query.Me == nil {
@@ -232,6 +365,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.ServerInfo.Version(childComplexity), true
 
+	case "SettingValue.key":
+		if e.ComplexityRoot.SettingValue.Key == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SettingValue.Key(childComplexity), true
+	case "SettingValue.value":
+		if e.ComplexityRoot.SettingValue.Value == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SettingValue.Value(childComplexity), true
+
 	case "User.createdAt":
 		if e.ComplexityRoot.User.CreatedAt == nil {
 			break
@@ -259,7 +405,10 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	opCtx := graphql.GetOperationContext(ctx)
 	ec := newExecutionContext(opCtx, e, make(chan graphql.DeferredResult))
 	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
-		return graphql.NewInputUnmarshalerIndex()
+		return graphql.NewInputUnmarshalerIndex(
+			graphql.NewInputUnmarshaler("CreateServerInput", ec.unmarshalInputCreateServerInput),
+			graphql.NewInputUnmarshaler("SettingInput", ec.unmarshalInputSettingInput),
+		)
 	}
 	first := true
 
@@ -334,7 +483,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "schema.graphqls" "servers.graphqls"
+//go:embed "games.graphqls" "schema.graphqls" "servers.graphqls"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -346,6 +495,7 @@ func sourceData(filename string) string {
 }
 
 var sources = []*ast.Source{
+	{Name: "games.graphqls", Input: sourceData("games.graphqls"), BuiltIn: false},
 	{Name: "schema.graphqls", Input: sourceData("schema.graphqls"), BuiltIn: false},
 	{Name: "servers.graphqls", Input: sourceData("servers.graphqls"), BuiltIn: false},
 }
@@ -354,6 +504,18 @@ var parsedSchema = gqlparser.MustLoadSchema(sources...)
 // childFields_* functions provide shared child field context lookups.
 // Each function is generated once per unique object type, deduplicating the
 // switch statements that were previously inlined in every fieldContext_* function.
+
+func (ec *executionContext) childFields_Game(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "key":
+		return ec.fieldContext_Game_key(ctx, field)
+	case "name":
+		return ec.fieldContext_Game_name(ctx, field)
+	case "settings":
+		return ec.fieldContext_Game_settings(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Game", field.Name)
+}
 
 func (ec *executionContext) childFields_GameServer(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
@@ -367,10 +529,38 @@ func (ec *executionContext) childFields_GameServer(ctx context.Context, field gr
 		return ec.fieldContext_GameServer_status(ctx, field)
 	case "ports":
 		return ec.fieldContext_GameServer_ports(ctx, field)
+	case "settings":
+		return ec.fieldContext_GameServer_settings(ctx, field)
 	case "createdAt":
 		return ec.fieldContext_GameServer_createdAt(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type GameServer", field.Name)
+}
+
+func (ec *executionContext) childFields_GameSetting(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "key":
+		return ec.fieldContext_GameSetting_key(ctx, field)
+	case "label":
+		return ec.fieldContext_GameSetting_label(ctx, field)
+	case "help":
+		return ec.fieldContext_GameSetting_help(ctx, field)
+	case "type":
+		return ec.fieldContext_GameSetting_type(ctx, field)
+	case "default":
+		return ec.fieldContext_GameSetting_default(ctx, field)
+	case "required":
+		return ec.fieldContext_GameSetting_required(ctx, field)
+	case "secret":
+		return ec.fieldContext_GameSetting_secret(ctx, field)
+	case "options":
+		return ec.fieldContext_GameSetting_options(ctx, field)
+	case "min":
+		return ec.fieldContext_GameSetting_min(ctx, field)
+	case "max":
+		return ec.fieldContext_GameSetting_max(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type GameSetting", field.Name)
 }
 
 func (ec *executionContext) childFields_Port(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -395,6 +585,16 @@ func (ec *executionContext) childFields_ServerInfo(ctx context.Context, field gr
 		return ec.fieldContext_ServerInfo_builtAt(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ServerInfo", field.Name)
+}
+
+func (ec *executionContext) childFields_SettingValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "key":
+		return ec.fieldContext_SettingValue_key(ctx, field)
+	case "value":
+		return ec.fieldContext_SettingValue_value(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type SettingValue", field.Name)
 }
 
 func (ec *executionContext) childFields_User(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -525,6 +725,20 @@ func (ec *executionContext) childFields___Type(ctx context.Context, field graphq
 
 // region    ***************************** args.gotpl *****************************
 
+func (ec *executionContext) field_Mutation_createServer_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.CreateServerInput, error) {
+			return ec.unmarshalNCreateServerInput2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐCreateServerInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_startServer_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -640,6 +854,84 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 // endregion ***************************** args.gotpl *****************************
 
 // region    **************************** field.gotpl *****************************
+
+func (ec *executionContext) _Game_key(ctx context.Context, field graphql.CollectedField, obj *model.Game) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Game_key(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Key, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Game_key(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Game", field, false, false, "String")
+}
+
+func (ec *executionContext) _Game_name(ctx context.Context, field graphql.CollectedField, obj *model.Game) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Game_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Game_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Game", field, false, false, "String")
+}
+
+func (ec *executionContext) _Game_settings(ctx context.Context, field graphql.CollectedField, obj *model.Game) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Game_settings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Settings, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.GameSetting) graphql.Marshaler {
+			return ec.marshalNGameSetting2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameSettingᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Game_settings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Game",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_GameSetting(ctx, field)
+		},
+	}
+	return fc, nil
+}
 
 func (ec *executionContext) _GameServer_id(ctx context.Context, field graphql.CollectedField, obj *model.GameServer) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
@@ -765,6 +1057,38 @@ func (ec *executionContext) fieldContext_GameServer_ports(_ context.Context, fie
 	return fc, nil
 }
 
+func (ec *executionContext) _GameServer_settings(ctx context.Context, field graphql.CollectedField, obj *model.GameServer) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameServer_settings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Settings, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.SettingValue) graphql.Marshaler {
+			return ec.marshalNSettingValue2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingValueᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameServer_settings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GameServer",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_SettingValue(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _GameServer_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.GameServer) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -786,6 +1110,236 @@ func (ec *executionContext) _GameServer_createdAt(ctx context.Context, field gra
 }
 func (ec *executionContext) fieldContext_GameServer_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("GameServer", field, false, false, "String")
+}
+
+func (ec *executionContext) _GameSetting_key(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_key(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Key, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_key(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "String")
+}
+
+func (ec *executionContext) _GameSetting_label(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_label(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Label, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_label(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "String")
+}
+
+func (ec *executionContext) _GameSetting_help(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_help(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Help, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_help(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "String")
+}
+
+func (ec *executionContext) _GameSetting_type(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_type(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Type, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.SettingType) graphql.Marshaler {
+			return ec.marshalNSettingType2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingType(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_type(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "SettingType")
+}
+
+func (ec *executionContext) _GameSetting_default(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_default(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Default, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_default(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "String")
+}
+
+func (ec *executionContext) _GameSetting_required(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_required(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Required, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_required(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _GameSetting_secret(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_secret(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Secret, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_secret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _GameSetting_options(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_options(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Options, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_options(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "String")
+}
+
+func (ec *executionContext) _GameSetting_min(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_min(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Min, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_min(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "Int")
+}
+
+func (ec *executionContext) _GameSetting_max(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_max(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Max, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_max(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "Int")
 }
 
 func (ec *executionContext) _Mutation_startServer(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
@@ -870,6 +1424,50 @@ func (ec *executionContext) fieldContext_Mutation_stopServer(ctx context.Context
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_stopServer_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_createServer(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_createServer(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().CreateServer(ctx, fc.Args["input"].(model.CreateServerInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.GameServer) graphql.Marshaler {
+			return ec.marshalNGameServer2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameServer(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_createServer(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_GameServer(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_createServer_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -1036,6 +1634,38 @@ func (ec *executionContext) fieldContext_Query_users(_ context.Context, field gr
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_User(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_games(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_games(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().Games(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.Game) graphql.Marshaler {
+			return ec.marshalNGame2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_games(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Game(ctx, field)
 		},
 	}
 	return fc, nil
@@ -1216,6 +1846,52 @@ func (ec *executionContext) _ServerInfo_builtAt(ctx context.Context, field graph
 }
 func (ec *executionContext) fieldContext_ServerInfo_builtAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("ServerInfo", field, false, false, "String")
+}
+
+func (ec *executionContext) _SettingValue_key(ctx context.Context, field graphql.CollectedField, obj *model.SettingValue) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SettingValue_key(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Key, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SettingValue_key(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SettingValue", field, false, false, "String")
+}
+
+func (ec *executionContext) _SettingValue_value(ctx context.Context, field graphql.CollectedField, obj *model.SettingValue) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SettingValue_value(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Value, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SettingValue_value(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("SettingValue", field, false, false, "String")
 }
 
 func (ec *executionContext) _User_id(ctx context.Context, field graphql.CollectedField, obj *model.User) (ret graphql.Marshaler) {
@@ -2360,6 +3036,111 @@ func (ec *executionContext) fieldContext___Type_isOneOf(_ context.Context, field
 
 // region    **************************** input.gotpl *****************************
 
+func (ec *executionContext) unmarshalInputCreateServerInput(ctx context.Context, obj any) (model.CreateServerInput, error) {
+	var it model.CreateServerInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"name", "game", "settings"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "name":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("name"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Name = data
+		case "game":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("game"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Game = data
+		case "settings":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("settings"))
+			data, err := ec.unmarshalOSettingInput2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Settings = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalCreateServerInput unmarshals raw into the CreateServerInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalCreateServerInput(ctx context.Context, raw any) (model.CreateServerInput, error) {
+	var out model.CreateServerInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "CreateServerInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputSettingInput(ctx context.Context, obj any) (model.SettingInput, error) {
+	var it model.SettingInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"key", "value"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "key":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("key"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Key = data
+		case "value":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("value"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Value = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalSettingInput unmarshals raw into the SettingInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalSettingInput(ctx context.Context, raw any) (model.SettingInput, error) {
+	var out model.SettingInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "SettingInput", raw, &out)
+	return out, err
+}
+
 // endregion **************************** input.gotpl *****************************
 
 // region    ************************** interface.gotpl ***************************
@@ -2367,6 +3148,49 @@ func (ec *executionContext) fieldContext___Type_isOneOf(_ context.Context, field
 // endregion ************************** interface.gotpl ***************************
 
 // region    **************************** object.gotpl ****************************
+
+var gameImplementors = []string{"Game"}
+
+func (ec *executionContext) _Game(ctx context.Context, sel ast.SelectionSet, obj *model.Game) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gameImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Game")
+		case "key":
+			out.Values[i] = ec._Game_key(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._Game_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "settings":
+			out.Values[i] = ec._Game_settings(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
 
 var gameServerImplementors = []string{"GameServer"}
 
@@ -2404,9 +3228,92 @@ func (ec *executionContext) _GameServer(ctx context.Context, sel ast.SelectionSe
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "settings":
+			out.Values[i] = ec._GameServer_settings(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "createdAt":
 			out.Values[i] = ec._GameServer_createdAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var gameSettingImplementors = []string{"GameSetting"}
+
+func (ec *executionContext) _GameSetting(ctx context.Context, sel ast.SelectionSet, obj *model.GameSetting) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, gameSettingImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("GameSetting")
+		case "key":
+			out.Values[i] = ec._GameSetting_key(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "label":
+			out.Values[i] = ec._GameSetting_label(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "help":
+			out.Values[i] = ec._GameSetting_help(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "type":
+			out.Values[i] = ec._GameSetting_type(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "default":
+			out.Values[i] = ec._GameSetting_default(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "required":
+			out.Values[i] = ec._GameSetting_required(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "secret":
+			out.Values[i] = ec._GameSetting_secret(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "options":
+			out.Values[i] = ec._GameSetting_options(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "min":
+			out.Values[i] = ec._GameSetting_min(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "max":
+			out.Values[i] = ec._GameSetting_max(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:
@@ -2455,6 +3362,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "stopServer":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_stopServer(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "createServer":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_createServer(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -2556,6 +3470,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_users(ctx, field)
 				})
+		case "games":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_games(ctx, field)
+				})
 		case "servers":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, true,
@@ -2616,6 +3536,44 @@ func (ec *executionContext) _ServerInfo(ctx context.Context, sel ast.SelectionSe
 			}
 		case "builtAt":
 			out.Values[i] = ec._ServerInfo_builtAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var settingValueImplementors = []string{"SettingValue"}
+
+func (ec *executionContext) _SettingValue(ctx context.Context, sel ast.SelectionSet, obj *model.SettingValue) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, settingValueImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("SettingValue")
+		case "key":
+			out.Values[i] = ec._SettingValue_key(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "value":
+			out.Values[i] = ec._SettingValue_value(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -3055,6 +4013,35 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
+func (ec *executionContext) unmarshalNCreateServerInput2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐCreateServerInput(ctx context.Context, v any) (model.CreateServerInput, error) {
+	res, err := ec.unmarshalInputCreateServerInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNGame2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Game) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNGame2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGame(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNGame2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGame(ctx context.Context, sel ast.SelectionSet, v *model.Game) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Game!")
+		return graphql.Null
+	}
+	return ec._Game(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNGameServer2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameServerᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.GameServer) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -3077,6 +4064,30 @@ func (ec *executionContext) marshalNGameServer2ᚖgithubᚗcomᚋironsquishyᚋl
 		return graphql.Null
 	}
 	return ec._GameServer(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNGameSetting2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameSettingᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.GameSetting) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNGameSetting2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameSetting(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNGameSetting2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameSetting(ctx context.Context, sel ast.SelectionSet, v *model.GameSetting) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "GameSetting!")
+		return graphql.Null
+	}
+	return ec._GameSetting(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v any) (string, error) {
@@ -3149,6 +4160,45 @@ func (ec *executionContext) marshalNServerStatus2githubᚗcomᚋironsquishyᚋle
 	return v
 }
 
+func (ec *executionContext) unmarshalNSettingInput2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingInput(ctx context.Context, v any) (*model.SettingInput, error) {
+	res, err := ec.unmarshalInputSettingInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNSettingType2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingType(ctx context.Context, v any) (model.SettingType, error) {
+	var res model.SettingType
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNSettingType2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingType(ctx context.Context, sel ast.SelectionSet, v model.SettingType) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) marshalNSettingValue2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingValueᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.SettingValue) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNSettingValue2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingValue(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNSettingValue2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingValue(ctx context.Context, sel ast.SelectionSet, v *model.SettingValue) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "SettingValue!")
+		return graphql.Null
+	}
+	return ec._SettingValue(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNString2string(ctx context.Context, v any) (string, error) {
 	res, err := graphql.UnmarshalString(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -3161,6 +4211,35 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 		graphql.AddInvalidNullFromMarshaler(ctx, "String!")
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNString2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]string, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNString2string(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel ast.SelectionSet, v []string) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNString2string(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) marshalNUser2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐUserᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.User) graphql.Marshaler {
@@ -3357,6 +4436,41 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	_ = ctx
 	res := graphql.MarshalBoolean(*v)
 	return res
+}
+
+func (ec *executionContext) unmarshalOInt2ᚖint(ctx context.Context, v any) (*int, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalInt(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOInt2ᚖint(ctx context.Context, sel ast.SelectionSet, v *int) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := graphql.MarshalInt(*v)
+	return res
+}
+
+func (ec *executionContext) unmarshalOSettingInput2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingInputᚄ(ctx context.Context, v any) ([]*model.SettingInput, error) {
+	if v == nil {
+		return nil, nil
+	}
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*model.SettingInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNSettingInput2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
 }
 
 func (ec *executionContext) unmarshalOString2ᚖstring(ctx context.Context, v any) (*string, error) {

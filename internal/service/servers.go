@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/ironsquishy/leviathan/internal/docker"
+	"github.com/ironsquishy/leviathan/internal/games"
 	"github.com/ironsquishy/leviathan/internal/store"
 )
 
@@ -52,6 +53,7 @@ type Server struct {
 	Status    Status
 	Ports     []Port
 	CreatedAt time.Time
+	Settings  map[string]string // secret values are blanked
 }
 
 var (
@@ -70,6 +72,9 @@ var (
 type serverStore interface {
 	ListServers(ctx context.Context) ([]store.Server, error)
 	GetServer(ctx context.Context, id int64) (store.Server, error)
+	CreateServer(ctx context.Context, srv store.Server) (int64, error)
+	SetContainerID(ctx context.Context, id int64, containerID string) error
+	DeleteServer(ctx context.Context, id int64) error
 }
 
 // containers is what Servers needs from Docker.
@@ -77,6 +82,8 @@ type containers interface {
 	ContainerState(ctx context.Context, id string) (string, error)
 	StartContainer(ctx context.Context, id string) error
 	StopContainer(ctx context.Context, id string) error
+	CreateContainer(ctx context.Context, spec docker.ContainerSpec) (string, error)
+	RemoveContainer(ctx context.Context, id string) error
 }
 
 type Servers struct {
@@ -160,6 +167,12 @@ func (s *Servers) withStatus(ctx context.Context, r store.Server) Server {
 
 	for _, p := range r.Ports {
 		srv.Ports = append(srv.Ports, Port(p)) // same fields, so a direct conversion works
+	}
+
+	if tmpl, err := games.Get(r.Game); err == nil {
+		srv.Settings = tmpl.Public(r.Settings)
+	} else {
+		srv.Settings = map[string]string{} // template removed: show nothing
 	}
 
 	if r.ContainerID == "" {

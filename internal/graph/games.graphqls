@@ -1,0 +1,63 @@
+# Game templates and creating servers.
+
+extend type Query {
+  "Every game Leviathan can host, with the settings each one accepts."
+  games: [Game!]!
+}
+
+extend type Mutation {
+  """
+  Create a server from a game template. It pulls the game's image (the
+  first time can take minutes), then creates the container, stopped.
+  """
+  createServer(input: CreateServerInput!): GameServer!
+}
+
+type Game {
+  key: String!
+  name: String!
+  settings: [GameSetting!]!
+}
+
+"One setting a user can change. The UI builds its form from these."
+type GameSetting {
+  key: String!
+  label: String!
+  help: String!
+  type: SettingType!
+  default: String!
+  required: Boolean!
+  secret: Boolean!
+  "Allowed values when type is ENUM."
+  options: [String!]!
+  "Range when type is INT."
+  min: Int
+  max: Int
+}
+
+enum SettingType {
+  STRING
+  INT
+  BOOL
+  ENUM
+}
+
+input CreateServerInput {
+  "1-32 lowercase letters, digits or dashes."
+  name: String!
+  "A Game key, e.g. minecraft."
+  game: String!
+  "Only the settings you want to change; the rest use defaults."
+  settings: [SettingInput!]
+}
+
+input SettingInput {
+  key: String!
+  value: String!
+}
+
+"A setting's current value. Secret values are empty."
+type SettingValue {
+  key: String!
+  value: String!
+}

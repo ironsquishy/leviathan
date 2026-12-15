@@ -9,14 +9,46 @@ import (
 	"strconv"
 )
 
+type CreateServerInput struct {
+	// 1-32 lowercase letters, digits or dashes.
+	Name string `json:"name"`
+	// A Game key, e.g. minecraft.
+	Game string `json:"game"`
+	// Only the settings you want to change; the rest use defaults.
+	Settings []*SettingInput `json:"settings,omitempty"`
+}
+
+type Game struct {
+	Key      string         `json:"key"`
+	Name     string         `json:"name"`
+	Settings []*GameSetting `json:"settings"`
+}
+
 // A game server Leviathan manages. Named GameServer to avoid confusion with ServerInfo.
 type GameServer struct {
-	ID        string       `json:"id"`
-	Name      string       `json:"name"`
-	Game      string       `json:"game"`
-	Status    ServerStatus `json:"status"`
-	Ports     []*Port      `json:"ports"`
-	CreatedAt string       `json:"createdAt"`
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	Game      string          `json:"game"`
+	Status    ServerStatus    `json:"status"`
+	Ports     []*Port         `json:"ports"`
+	Settings  []*SettingValue `json:"settings"`
+	CreatedAt string          `json:"createdAt"`
+}
+
+// One setting a user can change. The UI builds its form from these.
+type GameSetting struct {
+	Key      string      `json:"key"`
+	Label    string      `json:"label"`
+	Help     string      `json:"help"`
+	Type     SettingType `json:"type"`
+	Default  string      `json:"default"`
+	Required bool        `json:"required"`
+	Secret   bool        `json:"secret"`
+	// Allowed values when type is ENUM.
+	Options []string `json:"options"`
+	// Range when type is INT.
+	Min *int `json:"min,omitempty"`
+	Max *int `json:"max,omitempty"`
 }
 
 type Mutation struct {
@@ -35,6 +67,17 @@ type ServerInfo struct {
 	Version string `json:"version"`
 	Commit  string `json:"commit"`
 	BuiltAt string `json:"builtAt"`
+}
+
+type SettingInput struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+// A setting's current value. Secret values are empty.
+type SettingValue struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
 }
 
 type User struct {
@@ -104,6 +147,65 @@ func (e *ServerStatus) UnmarshalJSON(b []byte) error {
 }
 
 func (e ServerStatus) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type SettingType string
+
+const (
+	SettingTypeString SettingType = "STRING"
+	SettingTypeInt    SettingType = "INT"
+	SettingTypeBool   SettingType = "BOOL"
+	SettingTypeEnum   SettingType = "ENUM"
+)
+
+var AllSettingType = []SettingType{
+	SettingTypeString,
+	SettingTypeInt,
+	SettingTypeBool,
+	SettingTypeEnum,
+}
+
+func (e SettingType) IsValid() bool {
+	switch e {
+	case SettingTypeString, SettingTypeInt, SettingTypeBool, SettingTypeEnum:
+		return true
+	}
+	return false
+}
+
+func (e SettingType) String() string {
+	return string(e)
+}
+
+func (e *SettingType) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = SettingType(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid SettingType", str)
+	}
+	return nil
+}
+
+func (e SettingType) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *SettingType) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e SettingType) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

@@ -155,3 +155,32 @@ func TestDeletedUserKeepsServer(t *testing.T) {
 		t.Fatalf("CreatedBy = %d, want 0 (ON DELETE SET NULL)", got.CreatedBy)
 	}
 }
+
+func TestServerSettings(t *testing.T) {
+	s, _ := openTestStore(t)
+	ctx := context.Background()
+
+	want := map[string]string{"difficulty": "hard", "max_players": "20"}
+	id, err := s.CreateServer(ctx, Server{Name: "mc", Game: "minecraft", Settings: want})
+	if err != nil {
+		t.Fatalf("CreateServer: %v", err)
+	}
+	noSettings, err := s.CreateServer(ctx, Server{Name: "bare", Game: "minecraft"})
+	if err != nil {
+		t.Fatalf("CreateServer: %v", err)
+	}
+
+	got, err := s.GetServer(ctx, id)
+	if err != nil {
+		t.Fatalf("GetServer: %v", err)
+	}
+	if !reflect.DeepEqual(got.Settings, want) {
+		t.Fatalf("Settings = %v, want %v", got.Settings, want)
+	}
+
+	// No settings is stored as {} and read back as an empty, non-nil map.
+	bare, _ := s.GetServer(ctx, noSettings)
+	if bare.Settings == nil || len(bare.Settings) != 0 {
+		t.Fatalf("Settings = %#v, want an empty map", bare.Settings)
+	}
+}

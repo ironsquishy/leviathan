@@ -1,0 +1,138 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"regexp"
+	"strconv"
+	"time"
+
+	"github.com/ironsquishy/leviathan/internal/docker"
+	"github.com/ironsquishy/leviathan/internal/games"
+	"github.com/ironsquishy/leviathan/internal/store"
+)
+
+// createTimeout bounds a whole create, including the first image
+// download, which can be several hundred MB.
+const createTimeout = 10 * time.Minute
+
+// serverNamePattern: lowercase letters, digits and dashes, 1 to 32
+// characters, starting with a letter or digit. The name becomes part of
+// Docker container and volume names, which have similar rules.
+var serverNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
+
+// ErrInvalidServerName is returned for a name that doesn't match
+// serverNamePattern.
+var ErrInvalidServerName = errors.New("server name must be 1-32 lowercase letters, digits or dashes")
+
+// CreateInput is what a user fills in to create a server.
+type CreateInput struct {
+	Name     string
+	Game     string            // template key, e.g. "minecraft"
+	Settings map[string]string // only the settings the user changed
+}
+
+// Create makes a new game server: it saves the server, then pulls the
+// image and creates the container (stopped). If Docker fails, the saved
+// server is deleted again, so nothing half-made is left behind.
+func (s *Servers) Create(ctx context.Context, in CreateInput) (Server, error) {
+	user, err := requireUser(ctx)
+	if err != nil {
+		return Server{}, err
+	}
+	if !serverNamePattern.MatchString(in.Name) {
+		return Server{}, ErrInvalidServerName
+	}
+
+	tmpl, err := games.Get(in.Game)
+	if err != nil {
+		return Server{}, err
+	}
+
+	settings, err := tmpl.Resolve(in.Settings)
+	if err != nil {
+		return Server{}, err
+	}
+
+	// 1. Save first: the database's UNIQUE and PRIMARY KEY rules reserve
+	// the name and host ports before Docker does any slow work.
+	ports := make([]store.Port, 0, len(tmpl.Ports))
+	for _, p := range tmpl.Ports {
+		ports = append(ports, store.Port(p))
+	}
+
+	id, err := s.store.CreateServer(ctx, store.Server{
+		Name:      in.Name,
+		Game:      tmpl.Key,
+		CreatedBy: user.ID,
+		Ports:     ports,
+		Settings:  settings,
+	})
+	if err != nil {
+		return Server{}, err // includes store.ErrServerNameTaken and store.ErrPortInUse
+	}
+
+	// 2. Create the container. Use a timeout of our own on top of ctx.
+	dctx, cancel := context.WithTimeout(ctx, createTimeout)
+	defer cancel()
+
+	containerID, err := s.docker.CreateContainer(dctx, containerSpec(id, in.Name, tmpl, settings, ports))
+	if err == nil {
+		err = s.store.SetContainerID(ctx, id, containerID)
+		if err != nil {
+			s.undo(id, containerID)
+		}
+	} else {
+		s.undo(id, "")
+	}
+	if err != nil {
+		return Server{}, fmt.Errorf("create %s: %w", in.Name, err)
+	}
+
+	row, err := s.store.GetServer(ctx, id)
+	if err != nil {
+		return Server{}, err
+	}
+
+	return s.withStatus(ctx, row), nil
+}
+
+// undo removes a half-created server. It uses a fresh context, because
+// the request's may already be cancelled, which is often why we're here.
+func (s *Servers) undo(id int64, containerID string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if containerID != "" {
+		if err := s.docker.RemoveContainer(ctx, containerID); err != nil {
+			slog.Error("undo create: remove container", "id", containerID, "err", err)
+		}
+	}
+	if err := s.store.DeleteServer(ctx, id); err != nil {
+		slog.Error("undo create: delete server", "id", id, "err", err)
+	}
+}
+
+// containerSpec turns a template and settings into what Docker needs.
+// Names are prefixed with "leviathan-" so they're easy to spot in
+// `docker ps` and `docker volume ls`.
+func containerSpec(id int64, name string, tmpl games.Template, settings map[string]string, ports []store.Port) docker.ContainerSpec {
+	spec := docker.ContainerSpec{
+		Name:    "leviathan-" + name,
+		Image:   tmpl.Image,
+		Env:     tmpl.EnvFor(settings),
+		Volumes: map[string]string{},
+		Labels:  map[string]string{"leviathan.server-id": strconv.FormatInt(id, 10)},
+	}
+
+	for _, p := range ports {
+		spec.Ports = append(spec.Ports, docker.PortBinding(p))
+
+	}
+	for i, target := range tmpl.Volumes {
+		spec.Volumes[fmt.Sprintf("leviathan-%s-%d", name, i)] = target
+	}
+	return spec
+}

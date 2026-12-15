@@ -7,9 +7,12 @@ package graph
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"strconv"
 	"time"
 
+	"github.com/ironsquishy/leviathan/internal/games"
 	"github.com/ironsquishy/leviathan/internal/graph/model"
 	"github.com/ironsquishy/leviathan/internal/service"
 )
@@ -24,6 +27,7 @@ type serverService interface {
 	List(ctx context.Context) ([]service.Server, error)
 	Start(ctx context.Context, id int64) (service.Server, error)
 	Stop(ctx context.Context, id int64) (service.Server, error)
+	Create(ctx context.Context, in service.CreateInput) (service.Server, error)
 }
 
 // Resolver holds the dependencies every resolver can use.
@@ -64,12 +68,46 @@ func toModelServer(s service.Server) *model.GameServer {
 		ports = append(ports, &model.Port{HostPort: p.HostPort, ContainerPort: p.ContainerPort, Protocol: p.Protocol})
 	}
 
+	// Map iteration order is random, so sort keys for a stable response.
+	keys := slices.Sorted(maps.Keys(s.Settings))
+	settings := make([]*model.SettingValue, 0, len(keys))
+	for _, k := range keys {
+		settings = append(settings, &model.SettingValue{Key: k, Value: s.Settings[k]})
+	}
+
 	return &model.GameServer{
 		ID:        strconv.FormatInt(s.ID, 10),
 		Name:      s.Name,
 		Game:      s.Game,
 		Status:    model.ServerStatus(s.Status),
 		Ports:     ports,
+		Settings:  settings,
 		CreatedAt: s.CreatedAt.Format(time.RFC3339),
 	}
+}
+
+// toModelGame converts a game template into the GraphQL Game type.
+func toModelGame(t games.Template) *model.Game {
+	settings := make([]*model.GameSetting, 0, len(t.Settings))
+
+	for _, s := range t.Settings {
+		gs := &model.GameSetting{
+			Key:      s.Key,
+			Label:    s.Label,
+			Help:     s.Help,
+			Type:     model.SettingType(s.Type),
+			Default:  s.Default,
+			Required: s.Required,
+			Secret:   s.Secret,
+			Options:  s.Options,
+		}
+		if gs.Options == nil {
+			gs.Options = []string{} // GraphQL list is non-null
+		}
+		if s.Type == games.TypeInt {
+			gs.Min, gs.Max = &s.Min, &s.Max
+		}
+		settings = append(settings, gs)
+	}
+	return &model.Game{Key: t.Key, Name: t.Name, Settings: settings}
 }

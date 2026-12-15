@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -28,6 +29,7 @@ type Server struct {
 	CreatedBy   int64  // user id; 0 if that user was deleted
 	CreatedAt   time.Time
 	Ports       []Port
+	Settings    map[string]string // game settings, stored as JSON
 }
 
 var (
@@ -42,15 +44,20 @@ var (
 // CreateServer inserts a server and its ports in one transaction, so a
 // failure leaves no half-created server behind. It returns the new id.
 func (s *Store) CreateServer(ctx context.Context, srv Server) (int64, error) {
+	settings, err := json.Marshal(nonNil(srv.Settings))
+	if err != nil {
+		return 0, fmt.Errorf("encode settings: %w", err)
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, fmt.Errorf("begin: %w", err)
 	}
 	defer tx.Rollback() // does nothing once Commit has succeeded
 
-	query := `INSERT INTO servers (name, game, container_id, created_by) VALUES (?, ?, ?, ?)`
+	query := `INSERT INTO servers (name, game, container_id, created_by, settings) VALUES (?, ?, ?, ?, ?)`
 
-	res, err := tx.ExecContext(ctx, query, srv.Name, srv.Game, srv.ContainerID, nullID(srv.CreatedBy))
+	res, err := tx.ExecContext(ctx, query, srv.Name, srv.Game, srv.ContainerID, nullID(srv.CreatedBy), settings)
 	if isSQLiteCode(err, sqlite3.SQLITE_CONSTRAINT_UNIQUE) {
 		return 0, ErrServerNameTaken
 	}
@@ -84,7 +91,7 @@ func (s *Store) CreateServer(ctx context.Context, srv Server) (int64, error) {
 
 // GetServer returns one server with its ports, or ErrNotFound.
 func (s *Store) GetServer(ctx context.Context, id int64) (Server, error) {
-	query := `SELECT id, name, game, container_id, created_by, created_at FROM servers WHERE id = ?`
+	query := `SELECT id, name, game, container_id, created_by, created_at, settings FROM servers WHERE id = ?`
 
 	row := s.db.QueryRowContext(ctx, query, id)
 
@@ -107,7 +114,7 @@ func (s *Store) GetServer(ctx context.Context, id int64) (Server, error) {
 // ListServers returns every server with its ports, oldest first. It uses
 // two queries (servers, then all ports) instead of one query per server.
 func (s *Store) ListServers(ctx context.Context) ([]Server, error) {
-	query := `SELECT id, name, game, container_id, created_by, created_at FROM servers ORDER BY id`
+	query := `SELECT id, name, game, container_id, created_by, created_at, settings FROM servers ORDER BY id`
 
 	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
@@ -178,10 +185,15 @@ func scanServer(sc scanner) (Server, error) {
 		srv       Server
 		createdBy sql.NullInt64 // NULL when the creating user was deleted
 		created   string
+		settings  string // JSON object
 	)
 
-	if err := sc.Scan(&srv.ID, &srv.Name, &srv.Game, &srv.ContainerID, &createdBy, &created); err != nil {
+	if err := sc.Scan(&srv.ID, &srv.Name, &srv.Game, &srv.ContainerID, &createdBy, &created, &settings); err != nil {
 		return Server{}, err
+	}
+
+	if err := json.Unmarshal([]byte(settings), &srv.Settings); err != nil {
+		return Server{}, fmt.Errorf("decode settings: %w", err)
 	}
 
 	srv.CreatedBy = createdBy.Int64
@@ -228,6 +240,16 @@ func (s *Store) portsByServer(ctx context.Context, where string, args ...any) (m
 // nullID stores 0 as SQL NULL, for optional foreign keys.
 func nullID(id int64) sql.NullInt64 {
 	return sql.NullInt64{Int64: id, Valid: id != 0}
+}
+
+// nonNil returns m, or an empty map when m is nil, so it encodes as {}
+// rather than null.
+func nonNil(m map[string]string) map[string]string {
+	if m == nil {
+		return map[string]string{}
+	}
+
+	return m
 }
 
 // mustAffectOne turns "no row matched" into ErrNotFound.
