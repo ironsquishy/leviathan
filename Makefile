@@ -18,3 +18,11 @@ check: vet test build
 
 clean:
 	rm -rf bin dist
+
+# Release pipeline (see .goreleaser.yaml). Real releases run in CI on a v* tag.
+.PHONY: release-snapshot site
+release-snapshot:
+	goreleaser release --snapshot --clean
+
+site:
+	cd site && npm ci && npm run build

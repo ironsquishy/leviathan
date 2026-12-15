@@ -1,0 +1,59 @@
+# GoReleaser config. Push a tag like v0.1.0 and the release workflow runs this.
+# Local dry run: goreleaser release --snapshot --clean
+version: 2
+
+project_name: leviathan
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: leviathan
+    main: ./cmd/leviathan
+    binary: leviathan
+    env:
+      - CGO_ENABLED=0 # modernc SQLite is pure Go, so static binaries work
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w
+      - -X github.com/ironsquishy/leviathan/internal/buildinfo.Version={{ .Tag }}
+      - -X github.com/ironsquishy/leviathan/internal/buildinfo.Commit={{ .ShortCommit }}
+      - -X github.com/ironsquishy/leviathan/internal/buildinfo.Date={{ .Date }}
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    # Stable names so install.sh can use releases/latest/download/<name>.
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE*
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+release:
+  extra_files:
+    - glob: ./scripts/install.sh
+
+changelog:
+  use: github
+  groups:
+    - title: Features
+      regexp: '^feat'
+      order: 0
+    - title: Fixes
+      regexp: '^fix'
+      order: 1
+    - title: Other
+      order: 999
+  filters:
+    exclude:
+      - '^docs'
+      - '^test'
+      - '^chore'
