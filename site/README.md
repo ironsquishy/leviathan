@@ -1,6 +1,6 @@
 # Leviathan site
 
-Landing page + docs (Astro + Starlight). Deployed by `.github/workflows/site.yml`.
+Landing page + docs (Astro + Starlight). Deployed to AWS S3 + CloudFront by `.github/workflows/site.yml`; infra in `../infra/aws`.
 
 ```sh
 npm ci

@@ -25,34 +25,57 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: site-dist
           path: site/dist
 
-  # Deploys only from main, and only once the Cloudflare secrets exist.
-  # Swap this job for an S3 + CloudFront sync if you move to AWS.
+  # Deploys only from main, and only once the AWS repo variables exist.
+  # Infra: infra/aws/site.yml (CloudFormation). Setup: infra/aws/README.md.
   deploy:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write # GitHub OIDC -> AWS, no long-lived keys
+      contents: read
     env:
-      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      BUCKET: ${{ vars.AWS_SITE_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.AWS_CLOUDFRONT_ID }}
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
     steps:
-      - name: Skip when Cloudflare is not configured
-        if: env.CF_TOKEN == ''
-        run: echo "CLOUDFLARE_API_TOKEN not set; skipping deploy."
+      - name: Skip when AWS is not configured
+        if: env.ROLE_ARN == ''
+        run: echo "AWS_DEPLOY_ROLE_ARN not set; skipping deploy."
 
       - uses: actions/download-artifact@v4
-        if: env.CF_TOKEN != ''
+        if: env.ROLE_ARN != ''
         with:
           name: site-dist
           path: dist
 
-      - uses: cloudflare/wrangler-action@v3
-        if: env.CF_TOKEN != ''
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: env.ROLE_ARN != ''
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=leviathan-site --branch=main
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload hashed assets (cached for a year)
+        if: env.ROLE_ARN != ''
+        run: |
+          aws s3 sync dist/_astro "s3://$BUCKET/_astro" --delete \
+            --cache-control "public, max-age=31536000, immutable"
+
+      - name: Upload pages (always revalidate)
+        if: env.ROLE_ARN != ''
+        run: |
+          aws s3 sync dist "s3://$BUCKET" --delete --exclude "_astro/*" \
+            --cache-control "public, max-age=0, must-revalidate"
+
+      - name: Invalidate CloudFront
+        if: env.ROLE_ARN != ''
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*"

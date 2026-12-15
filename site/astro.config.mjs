@@ -2,8 +2,8 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
-// Placeholder until a domain is chosen. Set SITE_URL in CI to override.
-const site = process.env.SITE_URL ?? 'https://leviathan.example';
+// Placeholder until a domain is chosen. Set the SITE_URL repo variable to override.
+const site = process.env.SITE_URL || 'https://leviathan.example';
 
 export default defineConfig({
   site,
