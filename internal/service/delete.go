@@ -1,0 +1,58 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/ironsquishy/leviathan/internal/games"
+	"github.com/ironsquishy/leviathan/internal/store"
+)
+
+// deleteTimeout bounds a delete. Force-removing a running container is
+// quick; Docker doesn't wait for the game to save.
+const deleteTimeout = time.Minute
+
+// Delete removes a server: first its container, then its save volumes
+// (only if deleteData is true), then its database row. Every step is safe
+// to repeat, so if one fails the user can just try again.
+func (s *Servers) Delete(ctx context.Context, id int64, deleteData bool) error {
+	if _, err := requireUser(ctx); err != nil {
+		return err
+	}
+
+	r, err := s.store.GetServer(ctx, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return ErrServerNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, deleteTimeout)
+	defer cancel()
+
+	if r.ContainerID != "" {
+		if err := s.docker.RemoveContainer(ctx, r.ContainerID); err != nil {
+			return fmt.Errorf("delete %s: %w", r.Name, err)
+		}
+	}
+
+	if deleteData {
+		// The template says how many save folders (volumes) there are.
+		tmpl, err := games.Get(r.Game)
+		if err != nil {
+			return fmt.Errorf("delete data of %s: %w", r.Name, err)
+		}
+		for i := range tmpl.Volumes {
+			if err := s.docker.RemoveVolume(ctx, volumeName(r.Name, i)); err != nil {
+				return fmt.Errorf("delete data of %s: %w", r.Name, err)
+			}
+		}
+	}
+
+	// Last, so a failure above leaves the server listed (as MISSING) and
+	// the delete can be retried. Its ports go too (ON DELETE CASCADE).
+	return s.store.DeleteServer(ctx, id)
+}

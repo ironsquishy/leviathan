@@ -124,7 +124,7 @@ func containerSpec(id int64, name string, tmpl games.Template, settings map[stri
 		Image:   tmpl.Image,
 		Env:     tmpl.EnvFor(settings),
 		Volumes: map[string]string{},
-		Labels:  map[string]string{"leviathan.server-id": strconv.FormatInt(id, 10)},
+		Labels:  map[string]string{docker.LabelServerID: strconv.FormatInt(id, 10)},
 	}
 
 	for _, p := range ports {
@@ -132,7 +132,14 @@ func containerSpec(id int64, name string, tmpl games.Template, settings map[stri
 
 	}
 	for i, target := range tmpl.Volumes {
-		spec.Volumes[fmt.Sprintf("leviathan-%s-%d", name, i)] = target
+		spec.Volumes[volumeName(name, i)] = target
 	}
 	return spec
+}
+
+// volumeName is the Docker volume for a server's i-th save folder. It
+// depends only on the server name, so a new server with the name of a
+// deleted one (whose data was kept) picks up the old saves again.
+func volumeName(server string, i int) string {
+	return fmt.Sprintf("leviathan-%s-%d", server, i)
 }

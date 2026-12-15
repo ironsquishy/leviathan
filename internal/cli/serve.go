@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"os/signal"
@@ -84,10 +85,15 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 	// Docker may start after Leviathan, so a failed ping is a warning, not
 	// a reason to stop. /api/health keeps reporting the current state.
 	pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	if err := dk.PingContext(pingCtx); err != nil {
-		fmt.Fprintf(log, "warning: docker unavailable, game servers can't be managed: %v\n", err)
-	}
+	dockerErr := dk.PingContext(pingCtx)
 	cancel()
+	if dockerErr != nil {
+		fmt.Fprintf(log, "warning: docker unavailable, game servers can't be managed: %v\n", dockerErr)
+	}
+	servers := service.NewServers(db, dk)
+	if dockerErr == nil {
+		go syncDocker(ctx, servers, log)
+	}
 
 	deps := server.Deps{
 		DB:     db,
@@ -95,7 +101,7 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 		Auth:   service.NewAuth(db),
 		GraphQL: graph.NewHandler(&graph.Resolver{
 			Users:   service.NewUsers(db),
-			Servers: service.NewServers(db, dk),
+			Servers: servers,
 		}, graph.Options{Dev: dev}),
 		// Browsers only send Secure cookies over HTTPS, so plain-http dev
 		// logins need this off. In production, put Leviathan behind HTTPS.
@@ -134,4 +140,23 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// syncDocker recreates missing containers and reports stray ones. It runs
+// in the background, because a recreate may download the game's image.
+func syncDocker(ctx context.Context, servers *service.Servers, log io.Writer) {
+	report, err := servers.Sync(ctx)
+	if err != nil {
+		fmt.Fprintf(log, "warning: docker sync failed: %v\n", err)
+		return
+	}
+	for _, name := range report.Recreated {
+		fmt.Fprintf(log, "sync: recreated missing container for %s\n", name)
+	}
+	for _, name := range report.Orphans {
+		fmt.Fprintf(log, "sync: container %s has no server; remove it by hand if unneeded\n", name)
+	}
+	for _, err := range report.Failed {
+		fmt.Fprintf(log, "sync: %v\n", err)
+	}
 }

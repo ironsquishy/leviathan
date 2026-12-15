@@ -84,6 +84,8 @@ type containers interface {
 	StopContainer(ctx context.Context, id string) error
 	CreateContainer(ctx context.Context, spec docker.ContainerSpec) (string, error)
 	RemoveContainer(ctx context.Context, id string) error
+	RemoveVolume(ctx context.Context, name string) error
+	ManagedContainers(ctx context.Context) ([]docker.ManagedContainer, error)
 }
 
 type Servers struct {

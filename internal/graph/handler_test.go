@@ -30,6 +30,7 @@ type fakeServers struct {
 	servers []service.Server
 	err     error
 	gotID   *int64
+	gotData *bool // deleteData passed to Delete
 }
 
 func (f fakeServers) List(ctx context.Context) ([]service.Server, error) {
@@ -49,6 +50,16 @@ func (f fakeServers) Create(ctx context.Context, in service.CreateInput) (servic
 		return service.Server{}, f.err
 	}
 	return service.Server{ID: 9, Name: in.Name, Game: in.Game, Status: service.StatusStopped, Settings: in.Settings}, nil
+}
+
+func (f fakeServers) Delete(ctx context.Context, id int64, deleteData bool) error {
+	if f.gotID != nil {
+		*f.gotID = id
+	}
+	if f.gotData != nil {
+		*f.gotData = deleteData
+	}
+	return f.err
 }
 
 func (f fakeServers) act(id int64, status service.Status) (service.Server, error) {
@@ -158,6 +169,12 @@ func TestQueries(t *testing.T) {
 			wantData: `{"stopServer":{"status":"STOPPED"}}`,
 		},
 		{
+			name:     "deleteServer",
+			ctx:      loggedIn,
+			query:    `mutation { deleteServer(id: "1") }`,
+			wantData: `{"deleteServer":"1"}`,
+		},
+		{
 			name:      "bad id",
 			ctx:       loggedIn,
 			query:     `mutation { startServer(id: "abc") { id } }`,
@@ -263,5 +280,27 @@ func TestSettingTypeValues(t *testing.T) {
 	}
 	if len(all) != len(model.AllSettingType) {
 		t.Errorf("games has %d types, GraphQL enum has %d", len(all), len(model.AllSettingType))
+	}
+}
+
+func TestDeleteServerPassesArgs(t *testing.T) {
+	tests := []struct {
+		query    string
+		wantData bool
+	}{
+		{query: `mutation { deleteServer(id: "7") }`, wantData: false}, // default
+		{query: `mutation { deleteServer(id: "7", deleteData: true) }`, wantData: true},
+	}
+	for _, tc := range tests {
+		var gotID int64
+		var gotData bool
+		h := NewHandler(&Resolver{Servers: fakeServers{gotID: &gotID, gotData: &gotData}}, Options{})
+		ctx := service.WithUser(context.Background(), service.User{ID: 1})
+
+		do(t, ctx, h, tc.query)
+
+		if gotID != 7 || gotData != tc.wantData {
+			t.Errorf("%s: service got id %d, deleteData %v; want 7, %v", tc.query, gotID, gotData, tc.wantData)
+		}
 	}
 }

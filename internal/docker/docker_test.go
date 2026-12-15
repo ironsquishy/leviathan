@@ -101,14 +101,14 @@ func TestCreateContainerLive(t *testing.T) {
 		Env:     []string{"HELLO=world"},
 		Ports:   []PortBinding{{HostPort: 0, ContainerPort: 9999, Protocol: "tcp"}}, // 0 = any free port
 		Volumes: map[string]string{volume: "/leviathan-test"},
-		Labels:  map[string]string{"leviathan.test": "true"},
+		Labels:  map[string]string{LabelServerID: "test"},
 	})
 	if err != nil {
 		t.Fatalf("CreateContainer: %v", err)
 	}
 	t.Cleanup(func() {
 		_ = c.RemoveContainer(context.Background(), id)
-		_, _ = c.api.VolumeRemove(context.Background(), volume, client.VolumeRemoveOptions{Force: true})
+		_ = c.RemoveVolume(context.Background(), volume)
 	})
 
 	if state, err := c.ContainerState(ctx, id); err != nil || state != "created" {
@@ -122,10 +122,33 @@ func TestCreateContainerLive(t *testing.T) {
 		t.Fatalf("labels = %v, want %s=true", res.Container.Config.Labels, LabelManaged)
 	}
 
+	managed, err := c.ManagedContainers(ctx)
+	if err != nil {
+		t.Fatalf("ManagedContainers: %v", err)
+	}
+	found := false
+	for _, m := range managed {
+		if m.ID == id {
+			found = m.Name == "leviathan-test-create" && m.ServerID == "test"
+		}
+	}
+	if !found {
+		t.Fatalf("ManagedContainers = %+v, want leviathan-test-create with server ID test", managed)
+	}
+
 	if err := c.RemoveContainer(ctx, id); err != nil {
 		t.Fatalf("RemoveContainer: %v", err)
 	}
 	if err := c.RemoveContainer(ctx, id); err != nil {
 		t.Fatalf("second RemoveContainer should be a no-op, got %v", err)
+	}
+
+	// The volume outlives the container until it's removed on purpose.
+	if err := c.RemoveVolume(ctx, volume); err != nil {
+		t.Fatalf("RemoveVolume: %v", err)
+	}
+
+	if err := c.RemoveVolume(ctx, volume); err != nil {
+		t.Fatalf("second RemoveVolume should be a no-op, got %v", err)
 	}
 }

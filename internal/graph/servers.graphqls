@@ -11,6 +11,13 @@ type Mutation {
 
   "Stop a server (it gets 30 seconds to save). Returns its new state."
   stopServer(id: ID!): GameServer!
+  
+  """
+  Delete a server and its container. Its saves are kept unless deleteData
+  is true; a new server with the same name picks kept saves back up.
+  Returns the deleted server's id.
+  """
+  deleteServer(id: ID!, deleteData: Boolean! = false): ID!
 }
 
 "A game server Leviathan manages. Named GameServer to avoid confusion with ServerInfo."

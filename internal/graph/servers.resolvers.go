@@ -41,6 +41,20 @@ func (r *mutationResolver) StopServer(ctx context.Context, id string) (*model.Ga
 	return toModelServer(srv), nil
 }
 
+// DeleteServer is the resolver for the deleteServer field.
+func (r *mutationResolver) DeleteServer(ctx context.Context, id string, deleteData bool) (string, error) {
+	n, err := parseID(id)
+	if err != nil {
+		return "", err
+	}
+
+	if err := r.Resolver.Servers.Delete(ctx, n, deleteData); err != nil {
+		return "", err
+	}
+
+	return id, nil
+}
+
 // Servers is the resolver for the servers field.
 func (r *queryResolver) Servers(ctx context.Context) ([]*model.GameServer, error) {
 	servers, err := r.Resolver.Servers.List(ctx)

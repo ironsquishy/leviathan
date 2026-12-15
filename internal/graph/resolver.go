@@ -28,6 +28,7 @@ type serverService interface {
 	Start(ctx context.Context, id int64) (service.Server, error)
 	Stop(ctx context.Context, id int64) (service.Server, error)
 	Create(ctx context.Context, in service.CreateInput) (service.Server, error)
+	Delete(ctx context.Context, id int64, deleteData bool) error
 }
 
 // Resolver holds the dependencies every resolver can use.

@@ -34,8 +34,10 @@ func (*fakeDocker) RemoveContainer(context.Context, string) error { return errNo
 type createDocker struct {
 	*fakeDocker
 	createErr error
+	removeErr error
 	specs     []docker.ContainerSpec
-	removed   []string
+	removed   []string // container IDs
+	volumes   []string // removed volume names
 }
 
 func (d *createDocker) CreateContainer(ctx context.Context, spec docker.ContainerSpec) (string, error) {
@@ -49,6 +51,9 @@ func (d *createDocker) CreateContainer(ctx context.Context, spec docker.Containe
 }
 
 func (d *createDocker) RemoveContainer(ctx context.Context, id string) error {
+	if d.removeErr != nil {
+		return d.removeErr
+	}
 	d.removed = append(d.removed, id)
 	delete(d.states, id)
 	return nil
