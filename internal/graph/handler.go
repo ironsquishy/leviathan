@@ -2,6 +2,7 @@ package graph
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
@@ -24,6 +25,14 @@ type Options struct {
 func NewHandler(r *Resolver, opts Options) http.Handler {
 	srv := handler.New(NewExecutableSchema(Config{Resolvers: r}))
 
+	// Subscriptions (live logs) use a WebSocket on GET /graphql. The
+	// browser sends the session cookie with the upgrade request, so
+	// withSession has already put the user in its context. The WebSocket
+	// library rejects upgrades from other sites' pages by checking the
+	// Origin header, so another site can't use a visitor's cookie.
+	srv.AddTransport(transport.Websocket{
+		KeepAlivePingInterval: 10 * time.Second,
+	})
 	srv.AddTransport(transport.POST{})
 	srv.Use(extension.FixedComplexityLimit(maxComplexity))
 

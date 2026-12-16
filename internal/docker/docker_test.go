@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -150,5 +151,64 @@ func TestCreateContainerLive(t *testing.T) {
 
 	if err := c.RemoveVolume(ctx, volume); err != nil {
 		t.Fatalf("second RemoveVolume should be a no-op, got %v", err)
+	}
+}
+
+// TestConsoleLive runs a real container from LEVIATHAN_TEST_IMAGE, which
+// must keep running and print something when it starts, and must have
+// sh and echo. Skipped unless the variable is set.
+func TestConsoleLive(t *testing.T) {
+	image := os.Getenv("LEVIATHAN_TEST_IMAGE")
+	if image == "" {
+		t.Skip("set LEVIATHAN_TEST_IMAGE to an image you already have")
+	}
+
+	c, err := New()
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	defer c.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	if err := c.PingContext(ctx); err != nil {
+		t.Skipf("docker not running: %v", err)
+	}
+
+	id, err := c.CreateContainer(ctx, ContainerSpec{Name: "leviathan-test-console", Image: image})
+	if err != nil {
+		t.Fatalf("CreateContainer: %v", err)
+	}
+	t.Cleanup(func() { _ = c.RemoveContainer(context.Background(), id) })
+	if err := c.StartContainer(ctx, id); err != nil {
+		t.Fatalf("StartContainer: %v", err)
+	}
+
+	out, err := c.Exec(ctx, id, []string{"echo", "hello from exec"})
+	if err != nil || out != "hello from exec\n" {
+		t.Fatalf("Exec = %q, %v; want %q", out, err, "hello from exec\n")
+	}
+	if _, err := c.Exec(ctx, id, []string{"sh", "-c", "echo oops; exit 3"}); err == nil || !strings.Contains(err.Error(), "exit code 3: oops") {
+		t.Fatalf("failing Exec err = %v, want exit code 3 with output", err)
+	}
+
+	logCtx, stopLogs := context.WithCancel(ctx)
+	lines, err := c.LogLines(logCtx, id, 10)
+	if err != nil {
+		t.Fatalf("LogLines: %v", err)
+	}
+	select {
+	case line, ok := <-lines:
+		if !ok {
+			t.Fatal("log stream closed before any line")
+		}
+		t.Logf("first log line: %s", line)
+	case <-time.After(20 * time.Second):
+		t.Fatal("no log line within 20s")
+	}
+
+	// Cancelling must close the channel, so nothing leaks.
+	stopLogs()
+	for range lines {
 	}
 }

@@ -86,6 +86,8 @@ type containers interface {
 	RemoveContainer(ctx context.Context, id string) error
 	RemoveVolume(ctx context.Context, name string) error
 	ManagedContainers(ctx context.Context) ([]docker.ManagedContainer, error)
+	LogLines(ctx context.Context, id string, tail int) (<-chan string, error)
+	Exec(ctx context.Context, id string, cmd []string) (string, error)
 }
 
 type Servers struct {

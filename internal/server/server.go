@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/ironsquishy/leviathan/internal/buildinfo"
@@ -45,14 +46,27 @@ func New(d Deps) http.Handler {
 
 	mux.HandleFunc("GET /api/health", handleHealth(d.DB, d.Docker))
 	mux.Handle("POST /graphql", d.GraphQL)
-	if d.Playground != nil {
-		mux.Handle("GET /graphql", d.Playground)
-	}
+	mux.Handle("GET /graphql", graphqlGET(d.GraphQL, d.Playground))
 	mux.Handle("GET /", http.FileServerFS(web.Dist()))
 	mux.HandleFunc("POST /api/login", handleLogin(d.Auth, d.SecureCookies, newLoginLimits()))
 	mux.HandleFunc("POST /api/logout", handleLogout(d.Auth, d.SecureCookies))
 
 	return withSession(d.Auth, mux)
+}
+
+// graphqlGET sends WebSocket upgrades (subscriptions) to the GraphQL
+// handler, and plain page loads to the playground when it's enabled.
+func graphqlGET(gql, playground http.Handler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.EqualFold(r.Header.Get("Upgrade"), "websocket"):
+			gql.ServeHTTP(w, r)
+		case playground != nil:
+			playground.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	}
 }
 
 // handleHealth reports app, database and Docker status. A database

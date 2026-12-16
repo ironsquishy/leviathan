@@ -66,6 +66,7 @@ func TestRouting(t *testing.T) {
 		name     string
 		method   string
 		path     string
+		upgrade  bool // send "Upgrade: websocket" like a subscription
 		wantCode int
 		wantBody string // substring; "" means don't check
 	}{
@@ -74,11 +75,15 @@ func TestRouting(t *testing.T) {
 		{name: "missing file", method: http.MethodGet, path: "/nope.js", wantCode: http.StatusNotFound},
 		{name: "graphql POST is routed", method: http.MethodPost, path: "/graphql", wantCode: http.StatusOK, wantBody: "graphql"},
 		{name: "playground off by default", method: http.MethodGet, path: "/graphql", wantCode: http.StatusNotFound},
+		{name: "graphql websocket is routed", method: http.MethodGet, path: "/graphql", upgrade: true, wantCode: http.StatusOK, wantBody: "graphql"},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			req := httptest.NewRequest(tc.method, tc.path, nil)
+			if tc.upgrade {
+				req.Header.Set("Upgrade", "websocket")
+			}
 			rec := httptest.NewRecorder()
 
 			// New(fakeDB{}).ServeHTTP(rec, req)

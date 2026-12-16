@@ -58,6 +58,10 @@ type Template struct {
 	Volumes  []string          // folders inside the container that hold saves and config
 	Env      map[string]string // fixed environment, not user-editable
 	Settings []Setting
+	// Console is the command that runs one console command inside the
+	// container; the user's text is added as the last argument. Empty
+	// means the game has no console commands, only logs.
+	Console []string
 }
 
 var (

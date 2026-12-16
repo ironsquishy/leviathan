@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/99designs/gqlgen/client"
 	"github.com/ironsquishy/leviathan/internal/games"
 	"github.com/ironsquishy/leviathan/internal/graph/model"
 	"github.com/ironsquishy/leviathan/internal/service"
@@ -30,7 +31,8 @@ type fakeServers struct {
 	servers []service.Server
 	err     error
 	gotID   *int64
-	gotData *bool // deleteData passed to Delete
+	gotData *bool    // deleteData passed to Delete
+	logs    []string // lines Logs sends
 }
 
 func (f fakeServers) List(ctx context.Context) ([]service.Server, error) {
@@ -60,6 +62,25 @@ func (f fakeServers) Delete(ctx context.Context, id int64, deleteData bool) erro
 		*f.gotData = deleteData
 	}
 	return f.err
+}
+
+func (f fakeServers) Logs(ctx context.Context, id int64, tail int) (<-chan string, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	ch := make(chan string, len(f.logs))
+	for _, l := range f.logs {
+		ch <- l
+	}
+	close(ch) // like a server that stopped: the subscription ends
+	return ch, nil
+}
+
+func (f fakeServers) SendCommand(ctx context.Context, id int64, command string) (string, error) {
+	if f.err != nil {
+		return "", f.err
+	}
+	return "you said: " + command, nil
 }
 
 func (f fakeServers) act(id int64, status service.Status) (service.Server, error) {
@@ -173,6 +194,18 @@ func TestQueries(t *testing.T) {
 			ctx:      loggedIn,
 			query:    `mutation { deleteServer(id: "1") }`,
 			wantData: `{"deleteServer":"1"}`,
+		},
+		{
+			name:     "sendCommand",
+			ctx:      loggedIn,
+			query:    `mutation { sendCommand(id: "1", command: "say hi") }`,
+			wantData: `{"sendCommand":"you said: say hi"}`,
+		},
+		{
+			name:     "games say which have a console",
+			ctx:      loggedIn,
+			query:    `{ games { key hasConsole } }`,
+			wantData: `{"key":"minecraft","hasConsole":true}`,
 		},
 		{
 			name:      "bad id",
@@ -301,6 +334,32 @@ func TestDeleteServerPassesArgs(t *testing.T) {
 
 		if gotID != 7 || gotData != tc.wantData {
 			t.Errorf("%s: service got id %d, deleteData %v; want 7, %v", tc.query, gotID, gotData, tc.wantData)
+		}
+	}
+}
+
+func TestServerLogsSubscription(t *testing.T) {
+	logs := []string{"Starting server", "Done (3.2s)!"}
+	h := NewHandler(&Resolver{Servers: fakeServers{logs: logs}}, Options{})
+
+	// In the app, withSession puts the user in the request context; here a
+	// small wrapper does the same for the WebSocket upgrade request.
+	withUser := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(service.WithUser(r.Context(), service.User{ID: 1})))
+	})
+
+	// gqlgen's test client starts a real server and speaks the WebSocket
+	// subscription protocol, like a browser would.
+	sub := client.New(withUser).Websocket(`subscription { serverLogs(id: "1") }`)
+	defer sub.Close()
+
+	for _, want := range logs {
+		var resp struct{ ServerLogs string }
+		if err := sub.Next(&resp); err != nil {
+			t.Fatalf("Next: %v", err)
+		}
+		if resp.ServerLogs != want {
+			t.Errorf("got %q, want %q", resp.ServerLogs, want)
 		}
 	}
 }

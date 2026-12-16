@@ -13,6 +13,7 @@ var templates = []Template{
 		Ports:   []Port{{HostPort: 25565, ContainerPort: 25565, Protocol: "tcp"}},
 		Volumes: []string{"/data"},
 		Env:     map[string]string{"EULA": "TRUE"}, // accepts Mojang's EULA, required to start
+		Console: []string{"rcon-cli"},              // built into the image, talks to the server over RCON
 		Settings: []Setting{
 			{Key: "version", Label: "Version", Help: "Minecraft version, or LATEST", Type: TypeString, Default: "LATEST", Required: true, Env: "VERSION"},
 			{Key: "difficulty", Label: "Difficulty", Type: TypeEnum, Default: "normal", Options: []string{"peaceful", "easy", "normal", "hard"}, Env: "DIFFICULTY"},

@@ -22,6 +22,8 @@ type Game struct {
 	Key      string         `json:"key"`
 	Name     string         `json:"name"`
 	Settings []*GameSetting `json:"settings"`
+	// Whether sendCommand works for this game. All games have logs.
+	HasConsole bool `json:"hasConsole"`
 }
 
 // A game server Leviathan manages. Named GameServer to avoid confusion with ServerInfo.
@@ -78,6 +80,9 @@ type SettingInput struct {
 type SettingValue struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
+}
+
+type Subscription struct {
 }
 
 type User struct {

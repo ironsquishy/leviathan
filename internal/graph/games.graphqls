@@ -17,6 +17,8 @@ type Game {
   key: String!
   name: String!
   settings: [GameSetting!]!
+  "Whether sendCommand works for this game. All games have logs."
+  hasConsole: Boolean!
 }
 
 "One setting a user can change. The UI builds its form from these."

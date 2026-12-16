@@ -1,0 +1,18 @@
+# Live console: logs over a WebSocket subscription, commands as mutations.
+
+type Subscription {
+  """
+  A server's console output, one line per event: its last `tail` lines
+  (default 200, at most 1000), then new lines as they appear. Ends when
+  the server stops.
+  """
+  serverLogs(id: ID!, tail: Int! = 200): String!
+}
+
+extend type Mutation {
+  """
+  Run one console command on a running server, e.g. "say hello", and
+  return its output. Only games with hasConsole: true support this.
+  """
+  sendCommand(id: ID!, command: String!): String!
+}
