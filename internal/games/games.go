@@ -144,6 +144,18 @@ func (t Template) Public(values map[string]string) map[string]string {
 	return out
 }
 
+// Has reports whether the template has a setting called key.
+func (t Template) Has(key string) bool {
+	_, ok := t.setting(key)
+	return ok
+}
+
+// IsSecret reports whether key is a secret setting, such as a password.
+func (t Template) IsSecret(key string) bool {
+	s, ok := t.setting(key)
+	return ok && s.Secret
+}
+
 func (t Template) setting(key string) (Setting, bool) {
 	for _, s := range t.Settings {
 		if s.Key == key {

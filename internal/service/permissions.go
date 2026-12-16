@@ -16,6 +16,7 @@ const (
 	PermServerConsole Permission = "server.console" // send console commands
 	PermServerCreate  Permission = "server.create"
 	PermServerDelete  Permission = "server.delete"
+	PermServerConfig  Permission = "server.config" // change game settings
 	PermUsersView     Permission = "users.view"
 	PermUsersManage   Permission = "users.manage" // change roles
 )
@@ -37,7 +38,7 @@ const (
 var rolePermissions = map[Role][]Permission{
 	RoleAdmiral: allPermissions,
 	RoleCaptain: {
-		PermServerView, PermServerControl, PermServerConsole,
+		PermServerView, PermServerControl, PermServerConsole, PermServerConfig,
 		PermUsersView, PermUsersManage,
 	},
 	RoleOperator: {PermServerView, PermServerControl, PermServerConsole, PermUsersView},
@@ -48,7 +49,7 @@ var rolePermissions = map[Role][]Permission{
 // allPermissions is every permission, which only the Admiral has.
 var allPermissions = []Permission{
 	PermServerView, PermServerControl, PermServerConsole,
-	PermServerCreate, PermServerDelete, PermUsersView, PermUsersManage,
+	PermServerCreate, PermServerDelete, PermServerConfig, PermUsersView, PermUsersManage,
 }
 
 var (

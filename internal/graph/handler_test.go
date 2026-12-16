@@ -61,6 +61,13 @@ func (f fakeServers) Create(ctx context.Context, in service.CreateInput) (servic
 	return service.Server{ID: 9, Name: in.Name, Game: in.Game, Status: service.StatusStopped, Settings: in.Settings}, nil
 }
 
+func (f fakeServers) UpdateSettings(ctx context.Context, id int64, changes map[string]string) (service.Server, error) {
+	if f.err != nil {
+		return service.Server{}, f.err
+	}
+	return service.Server{ID: id, Name: "mc", Game: "minecraft", Status: service.StatusRunning, Settings: changes}, nil
+}
+
 func (f fakeServers) Delete(ctx context.Context, id int64, deleteData bool) error {
 	if f.gotID != nil {
 		*f.gotID = id
@@ -245,6 +252,18 @@ func TestQueries(t *testing.T) {
 			query:     `mutation { setUserRole(id: "1", role: VISITOR) { id } }`,
 			users:     fakeUsers{err: service.ErrAdmiralRole},
 			wantError: "the Admiral role can only be transferred",
+		},
+		{
+			name:     "updateServerSettings",
+			ctx:      loggedIn,
+			query:    `mutation { updateServerSettings(id: "1", settings: [{key: "difficulty", value: "hard"}]) { id status settings { key value } } }`,
+			wantData: `{"updateServerSettings":{"id":"1","status":"RUNNING","settings":[{"key":"difficulty","value":"hard"}]}}`,
+		},
+		{
+			name:      "updateServerSettings rejects a repeated setting",
+			ctx:       loggedIn,
+			query:     `mutation { updateServerSettings(id: "1", settings: [{key: "motd", value: "a"}, {key: "motd", value: "b"}]) { id } }`,
+			wantError: `setting "motd" given twice`,
 		},
 		{
 			name:      "bad id",

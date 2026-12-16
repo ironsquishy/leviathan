@@ -11,6 +11,13 @@ extend type Mutation {
   first time can take minutes), then creates the container, stopped.
   """
   createServer(input: CreateServerInput!): GameServer!
+   """
+  Change some of a server's settings. Needs server.config. The container
+  is recreated (a running server is stopped and started again); saves are
+  kept. Send only the settings that changed. An empty value for a secret
+  setting keeps its current value.
+  """
+  updateServerSettings(id: ID!, settings: [SettingInput!]!): GameServer!
 }
 
 type Game {

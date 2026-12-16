@@ -125,3 +125,13 @@ func TestPublicHidesSecrets(t *testing.T) {
 		t.Fatalf("Public = %v", got)
 	}
 }
+
+func TestHasAndIsSecret(t *testing.T) {
+	vh, _ := Get("valheim")
+	if !vh.Has("password") || vh.Has("cheats") {
+		t.Error("Has: want password known and cheats unknown")
+	}
+	if !vh.IsSecret("password") || vh.IsSecret("world_name") || vh.IsSecret("cheats") {
+		t.Error("IsSecret: only password is secret")
+	}
+}

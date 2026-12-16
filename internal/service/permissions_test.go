@@ -56,6 +56,10 @@ func TestServerPermissions(t *testing.T) {
 			_, err := svc.Create(ctx, CreateInput{Name: "new", Game: "zomboid", Settings: map[string]string{"admin_password": "changeme1"}})
 			return err
 		}, []Role{RoleAdmiral}},
+		{"settings", func(ctx context.Context, svc *Servers) error {
+			_, err := svc.UpdateSettings(ctx, 1, map[string]string{"difficulty": "hard"})
+			return err
+		}, []Role{RoleAdmiral, RoleCaptain}},
 		{"delete", func(ctx context.Context, svc *Servers) error { return svc.Delete(ctx, 1, false) }, []Role{RoleAdmiral}},
 	}
 

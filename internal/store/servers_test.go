@@ -184,3 +184,28 @@ func TestServerSettings(t *testing.T) {
 		t.Fatalf("Settings = %#v, want an empty map", bare.Settings)
 	}
 }
+
+func TestReplaceContainer(t *testing.T) {
+	s, _ := openTestStore(t)
+	ctx := context.Background()
+
+	id, err := s.CreateServer(ctx, Server{Name: "mc", Game: "minecraft", Settings: map[string]string{"difficulty": "easy"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.ReplaceContainer(ctx, id, "new-container", map[string]string{"difficulty": "hard"}); err != nil {
+		t.Fatalf("ReplaceContainer: %v", err)
+	}
+	got, err := s.GetServer(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ContainerID != "new-container" || got.Settings["difficulty"] != "hard" {
+		t.Fatalf("got container %q, settings %v", got.ContainerID, got.Settings)
+	}
+
+	if err := s.ReplaceContainer(ctx, 999, "x", nil); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown id: err = %v, want ErrNotFound", err)
+	}
+}

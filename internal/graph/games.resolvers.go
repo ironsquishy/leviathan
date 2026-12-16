@@ -7,7 +7,6 @@ package graph
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/ironsquishy/leviathan/internal/games"
 	"github.com/ironsquishy/leviathan/internal/graph/model"
@@ -16,12 +15,9 @@ import (
 
 // CreateServer is the resolver for the createServer field.
 func (r *mutationResolver) CreateServer(ctx context.Context, input model.CreateServerInput) (*model.GameServer, error) {
-	settings := make(map[string]string, len(input.Settings))
-	for _, s := range input.Settings {
-		if _, dup := settings[s.Key]; dup {
-			return nil, fmt.Errorf("setting %q given twice", s.Key)
-		}
-		settings[s.Key] = s.Value
+	settings, err := settingsMap(input.Settings)
+	if err != nil {
+		return nil, err
 	}
 
 	srv, err := r.Resolver.Servers.Create(ctx, service.CreateInput{
@@ -29,6 +25,25 @@ func (r *mutationResolver) CreateServer(ctx context.Context, input model.CreateS
 		Game:     input.Game,
 		Settings: settings,
 	})
+	if err != nil {
+		return nil, err
+	}
+	return toModelServer(srv), nil
+}
+
+// UpdateServerSettings is the resolver for the updateServerSettings field.
+func (r *mutationResolver) UpdateServerSettings(ctx context.Context, id string, settings []*model.SettingInput) (*model.GameServer, error) {
+	n, err := parseID(id)
+	if err != nil {
+		return nil, err
+	}
+
+	changes, err := settingsMap(settings)
+	if err != nil {
+		return nil, err
+	}
+
+	srv, err := r.Resolver.Servers.UpdateSettings(ctx, n, changes)
 	if err != nil {
 		return nil, err
 	}

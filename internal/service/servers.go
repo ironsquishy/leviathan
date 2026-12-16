@@ -75,6 +75,7 @@ type serverStore interface {
 	CreateServer(ctx context.Context, srv store.Server) (int64, error)
 	SetContainerID(ctx context.Context, id int64, containerID string) error
 	DeleteServer(ctx context.Context, id int64) error
+	ReplaceContainer(ctx context.Context, id int64, containerID string, settings map[string]string) error
 }
 
 // containers is what Servers needs from Docker.

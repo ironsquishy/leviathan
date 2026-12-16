@@ -7,6 +7,7 @@ package graph
 import (
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -29,6 +30,7 @@ type serverService interface {
 	Start(ctx context.Context, id int64) (service.Server, error)
 	Stop(ctx context.Context, id int64) (service.Server, error)
 	Create(ctx context.Context, in service.CreateInput) (service.Server, error)
+	UpdateSettings(ctx context.Context, id int64, changes map[string]string) (service.Server, error)
 	Delete(ctx context.Context, id int64, deleteData bool) error
 	Logs(ctx context.Context, id int64, tail int) (<-chan string, error)
 	SendCommand(ctx context.Context, id int64, command string) (string, error)
@@ -125,4 +127,17 @@ func toModelGame(t games.Template) *model.Game {
 		settings = append(settings, gs)
 	}
 	return &model.Game{Key: t.Key, Name: t.Name, HasConsole: len(t.Console) > 0, Settings: settings}
+}
+
+// settingsMap turns GraphQL key/value pairs into a map, rejecting a key
+// that appears twice (a map would silently keep only the last one).
+func settingsMap(in []*model.SettingInput) (map[string]string, error) {
+	out := make(map[string]string, len(in))
+	for _, s := range in {
+		if _, dup := out[s.Key]; dup {
+			return nil, fmt.Errorf("setting %q given twice", s.Key)
+		}
+		out[s.Key] = s.Value
+	}
+	return out, nil
 }

@@ -237,6 +237,24 @@ func (s *Store) portsByServer(ctx context.Context, where string, args ...any) (m
 	return ports, nil
 }
 
+// ReplaceContainer records a server's new container and the settings it
+// was created with, in one statement, so the two never disagree.
+func (s *Store) ReplaceContainer(ctx context.Context, id int64, containerID string, settings map[string]string) error {
+	encoded, err := json.Marshal(nonNil(settings))
+	if err != nil {
+		return fmt.Errorf("encode settings: %w", err)
+	}
+
+	query := `UPDATE servers SET container_id = ?, settings = ? WHERE id = ?`
+
+	res, err := s.db.ExecContext(ctx, query, containerID, string(encoded), id)
+	if err != nil {
+		return fmt.Errorf("replace container: %w", err)
+	}
+
+	return mustAffectOne(res)
+}
+
 // nullID stores 0 as SQL NULL, for optional foreign keys.
 func nullID(id int64) sql.NullInt64 {
 	return sql.NullInt64{Int64: id, Valid: id != 0}

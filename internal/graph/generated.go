@@ -69,12 +69,13 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
-		CreateServer func(childComplexity int, input model.CreateServerInput) int
-		DeleteServer func(childComplexity int, id string, deleteData bool) int
-		SendCommand  func(childComplexity int, id string, command string) int
-		SetUserRole  func(childComplexity int, id string, role model.Role) int
-		StartServer  func(childComplexity int, id string) int
-		StopServer   func(childComplexity int, id string) int
+		CreateServer         func(childComplexity int, input model.CreateServerInput) int
+		DeleteServer         func(childComplexity int, id string, deleteData bool) int
+		SendCommand          func(childComplexity int, id string, command string) int
+		SetUserRole          func(childComplexity int, id string, role model.Role) int
+		StartServer          func(childComplexity int, id string) int
+		StopServer           func(childComplexity int, id string) int
+		UpdateServerSettings func(childComplexity int, id string, settings []*model.SettingInput) int
 	}
 
 	Port struct {
@@ -131,6 +132,7 @@ type MutationResolver interface {
 	DeleteServer(ctx context.Context, id string, deleteData bool) (string, error)
 	SendCommand(ctx context.Context, id string, command string) (string, error)
 	CreateServer(ctx context.Context, input model.CreateServerInput) (*model.GameServer, error)
+	UpdateServerSettings(ctx context.Context, id string, settings []*model.SettingInput) (*model.GameServer, error)
 	SetUserRole(ctx context.Context, id string, role model.Role) (*model.User, error)
 }
 type QueryResolver interface {
@@ -358,6 +360,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.StopServer(childComplexity, args["id"].(string)), true
+	case "Mutation.updateServerSettings":
+		if e.ComplexityRoot.Mutation.UpdateServerSettings == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateServerSettings_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.UpdateServerSettings(childComplexity, args["id"].(string), args["settings"].([]*model.SettingInput)), true
 
 	case "Port.containerPort":
 		if e.ComplexityRoot.Port.ContainerPort == nil {
@@ -971,6 +984,28 @@ func (ec *executionContext) field_Mutation_stopServer_args(ctx context.Context, 
 		return nil, err
 	}
 	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateServerSettings_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "settings",
+		func(ctx context.Context, v any) ([]*model.SettingInput, error) {
+			return ec.unmarshalNSettingInput2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingInputᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["settings"] = arg1
 	return args, nil
 }
 
@@ -1808,6 +1843,50 @@ func (ec *executionContext) fieldContext_Mutation_createServer(ctx context.Conte
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_createServer_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_updateServerSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_updateServerSettings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().UpdateServerSettings(ctx, fc.Args["id"].(string), fc.Args["settings"].([]*model.SettingInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.GameServer) graphql.Marshaler {
+			return ec.marshalNGameServer2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameServer(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_updateServerSettings(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_GameServer(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateServerSettings_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -3944,6 +4023,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "updateServerSettings":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateServerSettings(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "setUserRole":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_setUserRole(ctx, field)
@@ -4844,6 +4930,20 @@ func (ec *executionContext) unmarshalNServerStatus2githubᚗcomᚋironsquishyᚋ
 
 func (ec *executionContext) marshalNServerStatus2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐServerStatus(ctx context.Context, sel ast.SelectionSet, v model.ServerStatus) graphql.Marshaler {
 	return v
+}
+
+func (ec *executionContext) unmarshalNSettingInput2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingInputᚄ(ctx context.Context, v any) ([]*model.SettingInput, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*model.SettingInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNSettingInput2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
 }
 
 func (ec *executionContext) unmarshalNSettingInput2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingInput(ctx context.Context, v any) (*model.SettingInput, error) {
