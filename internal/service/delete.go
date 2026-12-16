@@ -18,7 +18,7 @@ const deleteTimeout = time.Minute
 // (only if deleteData is true), then its database row. Every step is safe
 // to repeat, so if one fails the user can just try again.
 func (s *Servers) Delete(ctx context.Context, id int64, deleteData bool) error {
-	if _, err := requireUser(ctx); err != nil {
+	if _, err := requirePermission(ctx, PermServerDelete); err != nil {
 		return err
 	}
 

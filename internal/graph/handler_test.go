@@ -15,7 +15,7 @@ import (
 	"github.com/ironsquishy/leviathan/internal/service"
 )
 
-// fakeUsers satisfies userLister without a database.
+// fakeUsers satisfies userService without a database.
 type fakeUsers struct {
 	users []service.User
 	err   error
@@ -23,6 +23,13 @@ type fakeUsers struct {
 
 func (f fakeUsers) List(ctx context.Context) ([]service.User, error) {
 	return f.users, f.err
+}
+
+func (f fakeUsers) SetRole(ctx context.Context, id int64, role service.Role) (service.User, error) {
+	if f.err != nil {
+		return service.User{}, f.err
+	}
+	return service.User{ID: id, Username: "bob", Role: role}, nil
 }
 
 // fakeServers satisfies serverService. It records the id it was asked
@@ -121,7 +128,7 @@ func do(t *testing.T, ctx context.Context, h http.Handler, query string) gqlResp
 
 func TestQueries(t *testing.T) {
 	created := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
-	alice := service.User{ID: 7, Username: "alice", CreatedAt: created}
+	alice := service.User{ID: 7, Username: "alice", Role: service.RoleOperator, CreatedAt: created}
 	anon := context.Background()
 	loggedIn := service.WithUser(context.Background(), alice)
 
@@ -206,6 +213,38 @@ func TestQueries(t *testing.T) {
 			ctx:      loggedIn,
 			query:    `{ games { key hasConsole } }`,
 			wantData: `{"key":"minecraft","hasConsole":true}`,
+		},
+		{
+			name:     "me shows role and permissions",
+			ctx:      loggedIn,
+			query:    `{ me { role permissions } }`,
+			wantData: `{"me":{"role":"OPERATOR","permissions":["server.view","server.control","server.console","users.view"]}}`,
+		},
+		{
+			name:     "roles",
+			ctx:      loggedIn,
+			query:    `{ roles { role permissions } }`,
+			wantData: `{"role":"CREW","permissions":["server.view","server.control"]}`,
+		},
+		{
+			name:      "roles needs login",
+			ctx:       context.Background(),
+			query:     `{ roles { role } }`,
+			wantError: "not logged in",
+		},
+		{
+			name:     "setUserRole",
+			ctx:      loggedIn,
+			query:    `mutation { setUserRole(id: "2", role: CAPTAIN) { id username role } }`,
+			users:    fakeUsers{},
+			wantData: `{"setUserRole":{"id":"2","username":"bob","role":"CAPTAIN"}}`,
+		},
+		{
+			name:      "setUserRole passes errors through",
+			ctx:       loggedIn,
+			query:     `mutation { setUserRole(id: "1", role: VISITOR) { id } }`,
+			users:     fakeUsers{err: service.ErrAdmiralRole},
+			wantError: "the Admiral role can only be transferred",
 		},
 		{
 			name:      "bad id",
@@ -361,5 +400,18 @@ func TestServerLogsSubscription(t *testing.T) {
 		if resp.ServerLogs != want {
 			t.Errorf("got %q, want %q", resp.ServerLogs, want)
 		}
+	}
+}
+
+// TestRoleValues checks the service roles match the GraphQL Role enum.
+func TestRoleValues(t *testing.T) {
+	roles := service.Roles()
+	for _, r := range roles {
+		if !model.Role(r).IsValid() {
+			t.Errorf("role %q is not in the GraphQL Role enum", r)
+		}
+	}
+	if len(roles) != len(model.AllRole) {
+		t.Errorf("service has %d roles, GraphQL enum has %d", len(roles), len(model.AllRole))
 	}
 }

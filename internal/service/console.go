@@ -40,7 +40,7 @@ var (
 // lines as they appear. tail <= 0 means the default. The channel closes
 // when ctx is cancelled (the browser disconnects) or the server stops.
 func (s *Servers) Logs(ctx context.Context, id int64, tail int) (<-chan string, error) {
-	r, err := s.serverWithContainer(ctx, id)
+	r, err := s.serverWithContainer(ctx, id, PermServerView)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (s *Servers) SendCommand(ctx context.Context, id int64, command string) (st
 		return "", ErrInvalidCommand
 	}
 
-	r, err := s.serverWithContainer(ctx, id)
+	r, err := s.serverWithContainer(ctx, id, PermServerConsole)
 	if err != nil {
 		return "", err
 	}
@@ -98,10 +98,10 @@ func (s *Servers) SendCommand(ctx context.Context, id int64, command string) (st
 	return s.docker.Exec(ctx, r.ContainerID, cmd)
 }
 
-// serverWithContainer loads a server for a logged-in user and checks it
-// has a container.
-func (s *Servers) serverWithContainer(ctx context.Context, id int64) (store.Server, error) {
-	if _, err := requireUser(ctx); err != nil {
+// serverWithContainer checks the user has permission p, loads the server
+// and checks it has a container.
+func (s *Servers) serverWithContainer(ctx context.Context, id int64, p Permission) (store.Server, error) {
+	if _, err := requirePermission(ctx, p); err != nil {
 		return store.Server{}, err
 	}
 

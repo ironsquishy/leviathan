@@ -13,6 +13,21 @@ import (
 	"github.com/ironsquishy/leviathan/internal/service"
 )
 
+// SetUserRole is the resolver for the setUserRole field.
+func (r *mutationResolver) SetUserRole(ctx context.Context, id string, role model.Role) (*model.User, error) {
+	n, err := parseID(id)
+	if err != nil {
+		return nil, err
+	}
+
+	u, err := r.Resolver.Users.SetRole(ctx, n, service.Role(role))
+	if err != nil {
+		return nil, err
+	}
+
+	return toModelUser(u), nil
+}
+
 // ServerInfo is the resolver for the serverInfo field.
 func (r *queryResolver) ServerInfo(ctx context.Context) (*model.ServerInfo, error) {
 	return &model.ServerInfo{
@@ -42,6 +57,21 @@ func (r *queryResolver) Users(ctx context.Context) ([]*model.User, error) {
 	for _, u := range users {
 		out = append(out, toModelUser(u))
 	}
+	return out, nil
+}
+
+// Roles is the resolver for the roles field.
+func (r *queryResolver) Roles(ctx context.Context) ([]*model.RoleInfo, error) {
+	if _, ok := service.UserFrom(ctx); !ok {
+		return nil, service.ErrUnauthenticated
+	}
+
+	roles := service.Roles()
+	out := make([]*model.RoleInfo, 0, len(roles))
+	for _, role := range roles {
+		out = append(out, &model.RoleInfo{Role: model.Role(role), Permissions: permissionStrings(role.Permissions())})
+	}
+
 	return out, nil
 }
 

@@ -38,7 +38,7 @@ type CreateInput struct {
 // image and creates the container (stopped). If Docker fails, the saved
 // server is deleted again, so nothing half-made is left behind.
 func (s *Servers) Create(ctx context.Context, in CreateInput) (Server, error) {
-	user, err := requireUser(ctx)
+	user, err := requirePermission(ctx, PermServerCreate)
 	if err != nil {
 		return Server{}, err
 	}

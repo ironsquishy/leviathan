@@ -68,7 +68,7 @@ func newCreateTest(t *testing.T) (*Servers, *createDocker, *store.Store) {
 	}
 	t.Cleanup(func() { st.Close() })
 
-	if _, err := st.CreateUser(context.Background(), "alice", "hash"); err != nil {
+	if _, err := st.CreateUser(context.Background(), "alice", "hash", "CAPTAIN"); err != nil {
 		t.Fatalf("CreateUser: %v", err)
 	}
 

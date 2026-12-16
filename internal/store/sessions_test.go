@@ -11,7 +11,7 @@ func TestUserCredentials(t *testing.T) {
 	s, _ := openTestStore(t)
 	ctx := context.Background()
 
-	if _, err := s.CreateUser(ctx, "alice", "the-hash"); err != nil {
+	if _, err := s.CreateUser(ctx, "alice", "the-hash", "CAPTAIN"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -46,7 +46,7 @@ func TestSessions(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 
-	id, err := s.CreateUser(ctx, "alice", "hash")
+	id, err := s.CreateUser(ctx, "alice", "hash", "CAPTAIN")
 	if err != nil {
 		t.Fatal(err)
 	}

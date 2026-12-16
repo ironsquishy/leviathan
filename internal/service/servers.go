@@ -103,7 +103,7 @@ func NewServers(s serverStore, d containers) *Servers {
 // List returns every server with its live status. If Docker can't be
 // reached, servers are still listed, with StatusUnknown.
 func (s *Servers) List(ctx context.Context) ([]Server, error) {
-	if _, err := requireUser(ctx); err != nil {
+	if _, err := requirePermission(ctx, PermServerView); err != nil {
 		return nil, err
 	}
 
@@ -134,7 +134,7 @@ func (s *Servers) Stop(ctx context.Context, id int64) (Server, error) {
 // act runs one Docker action (start or stop) on server id. Passing the
 // method as a value avoids writing the same checks twice.
 func (s *Servers) act(ctx context.Context, id int64, action func(context.Context, string) error) (Server, error) {
-	if _, err := requireUser(ctx); err != nil {
+	if _, err := requirePermission(ctx, PermServerControl); err != nil {
 		return Server{}, err
 	}
 

@@ -29,7 +29,7 @@ func TestOpenMigrationTwice(t *testing.T) {
 
 	ctx := context.Background()
 
-	if _, err := s.CreateUser(ctx, "alice", "hash"); err != nil {
+	if _, err := s.CreateUser(ctx, "alice", "hash", "CAPTAIN"); err != nil {
 		t.Fatalf("CreateUser: %v", err)
 	}
 
@@ -73,12 +73,12 @@ func TestCreateUser(t *testing.T) {
 			ctx := context.Background()
 
 			for _, u := range tc.existing {
-				if _, err := s.CreateUser(ctx, u, "hash"); err != nil {
+				if _, err := s.CreateUser(ctx, u, "hash", "CAPTAIN"); err != nil {
 					t.Fatalf("seed %q: %v", u, err)
 				}
 			}
 
-			_, err := s.CreateUser(ctx, tc.username, "hash")
+			_, err := s.CreateUser(ctx, tc.username, "hash", "CAPTAIN")
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err = %v, want %v", err, tc.wantErr)
 			}
@@ -102,7 +102,7 @@ func TestListUsers(t *testing.T) {
 			ctx := context.Background()
 
 			for _, u := range tc.seed {
-				if _, err := s.CreateUser(ctx, u, "hash"); err != nil {
+				if _, err := s.CreateUser(ctx, u, "hash", "CAPTAIN"); err != nil {
 					t.Fatalf("seed %q: %v", u, err)
 				}
 			}

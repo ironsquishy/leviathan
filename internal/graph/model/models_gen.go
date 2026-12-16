@@ -65,6 +65,11 @@ type Port struct {
 type Query struct {
 }
 
+type RoleInfo struct {
+	Role        Role     `json:"role"`
+	Permissions []string `json:"permissions"`
+}
+
 type ServerInfo struct {
 	Version string `json:"version"`
 	Commit  string `json:"commit"`
@@ -86,9 +91,78 @@ type Subscription struct {
 }
 
 type User struct {
-	ID        string `json:"id"`
-	Username  string `json:"username"`
-	CreatedAt string `json:"createdAt"`
+	ID       string `json:"id"`
+	Username string `json:"username"`
+	Role     Role   `json:"role"`
+	// What this user's role allows, e.g. server.control. The UI uses it to hide buttons.
+	Permissions []string `json:"permissions"`
+	CreatedAt   string   `json:"createdAt"`
+}
+
+type Role string
+
+const (
+	// The owner. Everything; one per install; can't be demoted.
+	RoleAdmiral Role = "ADMIRAL"
+	// Runs every server and manages users, but can't create or delete servers.
+	RoleCaptain Role = "CAPTAIN"
+	// Start, stop and use the console of every server.
+	RoleOperator Role = "OPERATOR"
+	// Start and stop servers.
+	RoleCrew Role = "CREW"
+	// See servers and their logs only.
+	RoleVisitor Role = "VISITOR"
+)
+
+var AllRole = []Role{
+	RoleAdmiral,
+	RoleCaptain,
+	RoleOperator,
+	RoleCrew,
+	RoleVisitor,
+}
+
+func (e Role) IsValid() bool {
+	switch e {
+	case RoleAdmiral, RoleCaptain, RoleOperator, RoleCrew, RoleVisitor:
+		return true
+	}
+	return false
+}
+
+func (e Role) String() string {
+	return string(e)
+}
+
+func (e *Role) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = Role(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid Role", str)
+	}
+	return nil
+}
+
+func (e Role) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *Role) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e Role) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
 
 type ServerStatus string

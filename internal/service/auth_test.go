@@ -48,11 +48,11 @@ func TestCreateUser(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			a, _ := newTestAuth(t)
 			ctx := context.Background()
-			if _, err := a.CreateUser(ctx, "taken", goodPassword); err != nil {
+			if _, err := a.CreateUser(ctx, "taken", goodPassword, RoleVisitor); err != nil {
 				t.Fatal(err)
 			}
 
-			_, err := a.CreateUser(ctx, tc.username, tc.password)
+			_, err := a.CreateUser(ctx, tc.username, tc.password, RoleVisitor)
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err = %v, want %v", err, tc.wantErr)
 			}
@@ -76,7 +76,7 @@ func TestLogin(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			a, _ := newTestAuth(t)
 			ctx := context.Background()
-			if _, err := a.CreateUser(ctx, "alice", goodPassword); err != nil {
+			if _, err := a.CreateUser(ctx, "alice", goodPassword, RoleVisitor); err != nil {
 				t.Fatal(err)
 			}
 
@@ -100,7 +100,7 @@ func TestLogin(t *testing.T) {
 func TestSessionLifecycle(t *testing.T) {
 	a, now := newTestAuth(t)
 	ctx := context.Background()
-	if _, err := a.CreateUser(ctx, "alice", goodPassword); err != nil {
+	if _, err := a.CreateUser(ctx, "alice", goodPassword, RoleVisitor); err != nil {
 		t.Fatal(err)
 	}
 	token, _, err := a.Login(ctx, "alice", goodPassword)
@@ -132,7 +132,7 @@ func TestSessionLifecycle(t *testing.T) {
 
 	t.Run("logout ends the session", func(t *testing.T) {
 		a, _ := newTestAuth(t)
-		if _, err := a.CreateUser(ctx, "bob", goodPassword); err != nil {
+		if _, err := a.CreateUser(ctx, "bob", goodPassword, RoleVisitor); err != nil {
 			t.Fatal(err)
 		}
 		tok, _, _ := a.Login(ctx, "bob", goodPassword)

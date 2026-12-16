@@ -7,8 +7,20 @@ type Query {
   "The logged-in user, or null when nobody is logged in."
   me: User
 
-  "Every dashboard user. Requires login."
+  "Every dashboard user. Needs users.view."
   users: [User!]!
+
+  "Every role and what it allows, for the users screen. Requires login."
+  roles: [RoleInfo!]!
+}
+
+extend type Mutation {
+  """
+  Change a user's role. Needs users.manage. The Admiral (owner) can't be
+  changed here, and nobody can be made Admiral; that's done on the machine
+  with `leviathan user role <name> ADMIRAL`.
+  """
+  setUserRole(id: ID!, role: Role!): User!
 }
 
 type ServerInfo {
@@ -20,5 +32,26 @@ type ServerInfo {
 type User {
   id: ID!
   username: String!
+  role: Role!
+  "What this user's role allows, e.g. server.control. The UI uses it to hide buttons."
+  permissions: [String!]!
   createdAt: String!
+}
+
+enum Role {
+  "The owner. Everything; one per install; can't be demoted."
+  ADMIRAL
+  "Runs every server and manages users, but can't create or delete servers."
+  CAPTAIN
+  "Start, stop and use the console of every server."
+  OPERATOR
+  "Start and stop servers."
+  CREW
+  "See servers and their logs only."
+  VISITOR
+}
+
+type RoleInfo {
+  role: Role!
+  permissions: [String!]!
 }

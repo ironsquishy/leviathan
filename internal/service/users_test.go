@@ -22,7 +22,7 @@ func TestUsersList(t *testing.T) {
 	created := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
 	errDB := errors.New("db down")
 
-	loggedIn := WithUser(context.Background(), User{ID: 1, Username: "alice"})
+	loggedIn := WithUser(context.Background(), User{ID: 1, Username: "alice", Role: RoleAdmiral})
 
 	tests := []struct {
 		name    string

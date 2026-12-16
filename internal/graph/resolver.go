@@ -17,9 +17,10 @@ import (
 	"github.com/ironsquishy/leviathan/internal/service"
 )
 
-// userLister is what the resolvers need from the user service.
-type userLister interface {
+// userService is what the resolvers need from the user service.
+type userService interface {
 	List(ctx context.Context) ([]service.User, error)
+	SetRole(ctx context.Context, id int64, role service.Role) (service.User, error)
 }
 
 // serverService is what the resolvers need from the game server service.
@@ -35,7 +36,7 @@ type serverService interface {
 
 // Resolver holds the dependencies every resolver can use.
 type Resolver struct {
-	Users   userLister
+	Users   userService
 	Servers serverService
 }
 
@@ -55,10 +56,21 @@ func parseID(id string) (int64, error) {
 // toModelUser converts a service.User into the GraphQL User type.
 func toModelUser(u service.User) *model.User {
 	return &model.User{
-		ID:        strconv.FormatInt(u.ID, 10),
-		Username:  u.Username,
-		CreatedAt: u.CreatedAt.Format(time.RFC3339),
+		ID:          strconv.FormatInt(u.ID, 10),
+		Username:    u.Username,
+		Role:        model.Role(u.Role),
+		Permissions: permissionStrings(u.Role.Permissions()),
+		CreatedAt:   u.CreatedAt.Format(time.RFC3339),
 	}
+}
+
+// permissionStrings converts permissions to plain strings for GraphQL.
+func permissionStrings(perms []service.Permission) []string {
+	out := make([]string, 0, len(perms))
+	for _, p := range perms {
+		out = append(out, string(p))
+	}
+	return out
 }
 
 // toModelServer converts a service.Server into the GraphQL GameServer type.

@@ -14,12 +14,15 @@ import (
 type User struct {
 	ID        int64
 	Username  string
+	Role      Role
 	CreatedAt time.Time
 }
 
 // userStore is what Users needs from the database layer.
 type userStore interface {
 	ListUsers(ctx context.Context) ([]store.User, error)
+	GetUser(ctx context.Context, id int64) (store.User, error)
+	SetUserRole(ctx context.Context, id int64, role string) error
 }
 
 // Users is the user-management service.
@@ -34,7 +37,7 @@ func NewUsers(s userStore) *Users {
 
 // List returns every user, oldest first.
 func (u *Users) List(ctx context.Context) ([]User, error) {
-	if _, err := requireUser(ctx); err != nil {
+	if _, err := requirePermission(ctx, PermUsersView); err != nil {
 		return nil, err
 	}
 
@@ -48,4 +51,34 @@ func (u *Users) List(ctx context.Context) ([]User, error) {
 		users = append(users, toUser(r))
 	}
 	return users, nil
+}
+
+// SetRole changes a user's role and returns the updated user. It needs
+// users.manage (Admiral or Captain). Nobody can make or unmake the
+// Admiral here; that's ErrAdmiralRole.
+func (u *Users) SetRole(ctx context.Context, id int64, role Role) (User, error) {
+	if _, err := requirePermission(ctx, PermUsersManage); err != nil {
+		return User{}, err
+	}
+	if !role.Valid() {
+		return User{}, ErrInvalidRole
+	}
+	if role == RoleAdmiral {
+		return User{}, ErrAdmiralRole
+	}
+
+	target, err := u.store.GetUser(ctx, id)
+	if err != nil {
+		return User{}, err // store.ErrNotFound for an unknown id
+	}
+	if Role(target.Role) == RoleAdmiral {
+		return User{}, ErrAdmiralRole
+	}
+
+	if err := u.store.SetUserRole(ctx, id, string(role)); err != nil {
+		return User{}, err
+	}
+
+	target.Role = string(role)
+	return toUser(target), nil
 }

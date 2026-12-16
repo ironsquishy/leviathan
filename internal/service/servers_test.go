@@ -86,7 +86,7 @@ func newFakeDocker() *fakeDocker {
 }
 
 func loggedIn() context.Context {
-	return WithUser(context.Background(), User{ID: 1, Username: "alice"})
+	return WithUser(context.Background(), User{ID: 1, Username: "alice", Role: RoleAdmiral})
 }
 
 func TestStatusFromDocker(t *testing.T) {

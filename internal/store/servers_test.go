@@ -11,7 +11,7 @@ func TestCreateServer(t *testing.T) {
 	s, _ := openTestStore(t)
 	ctx := context.Background()
 
-	alice, err := s.CreateUser(ctx, "alice", "hash")
+	alice, err := s.CreateUser(ctx, "alice", "hash", "CAPTAIN")
 	if err != nil {
 		t.Fatalf("CreateUser: %v", err)
 	}
@@ -137,7 +137,7 @@ func TestDeletedUserKeepsServer(t *testing.T) {
 	s, _ := openTestStore(t)
 	ctx := context.Background()
 
-	alice, _ := s.CreateUser(ctx, "alice", "hash")
+	alice, _ := s.CreateUser(ctx, "alice", "hash", "CAPTAIN")
 	id, err := s.CreateServer(ctx, Server{Name: "mc", Game: "minecraft", CreatedBy: alice})
 	if err != nil {
 		t.Fatalf("CreateServer: %v", err)

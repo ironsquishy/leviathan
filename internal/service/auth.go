@@ -32,7 +32,7 @@ var (
 
 // authStore is what Auth needs from the database layer.
 type authStore interface {
-	CreateUser(ctx context.Context, username, passwordHash string) (int64, error)
+	CreateUser(ctx context.Context, username, passwordHash, role string) (int64, error)
 	UserCredentials(ctx context.Context, username string) (store.User, string, error)
 	CreateSession(ctx context.Context, tokenHash string, userID int64, now, expires time.Time) error
 	SessionUser(ctx context.Context, tokenHash string, now time.Time) (store.User, error)
@@ -54,9 +54,9 @@ func NewAuth(s authStore) *Auth {
 // takes as long as a wrong password and timing can't reveal which it was.
 var dummyHash, _ = auth.HashPassword("leviathan-timing-equalizer")
 
-// CreateUser validates and stores a new account. Used by the CLI today and
-// by an admin screen later.
-func (a *Auth) CreateUser(ctx context.Context, username, password string) (User, error) {
+// CreateUser validates and stores a new account with the given role. Used
+// by the CLI today and by an admin screen later.
+func (a *Auth) CreateUser(ctx context.Context, username, password string, role Role) (User, error) {
 	username = strings.TrimSpace(username)
 	if username == "" || utf8.RuneCountInString(username) > 32 || strings.ContainsAny(username, " \t\n") {
 		return User{}, ErrInvalidUsername
@@ -65,18 +65,21 @@ func (a *Auth) CreateUser(ctx context.Context, username, password string) (User,
 	if utf8.RuneCountInString(password) < minPasswordLen {
 		return User{}, ErrWeakPassword
 	}
+	if !role.Valid() {
+		return User{}, ErrInvalidRole
+	}
 
 	hash, err := auth.HashPassword(password)
 	if err != nil {
 		return User{}, err
 	}
 
-	id, err := a.store.CreateUser(ctx, username, hash)
+	id, err := a.store.CreateUser(ctx, username, hash, string(role))
 	if err != nil {
 		return User{}, err // store.ErrUsernameTaken passes through for errors.Is
 	}
 
-	return User{ID: id, Username: username, CreatedAt: a.now().UTC()}, nil
+	return User{ID: id, Username: username, Role: role, CreatedAt: a.now().UTC()}, nil
 }
 
 // Login checks a username and password and, if they match, starts a new
@@ -133,5 +136,5 @@ func (a *Auth) Logout(ctx context.Context, token string) error {
 }
 
 func toUser(su store.User) User {
-	return User{ID: su.ID, Username: su.Username, CreatedAt: su.CreatedAt}
+	return User{ID: su.ID, Username: su.Username, Role: Role(su.Role), CreatedAt: su.CreatedAt}
 }

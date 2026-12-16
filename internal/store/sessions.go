@@ -29,12 +29,12 @@ func (s *Store) SessionUser(ctx context.Context, tokenHash string, now time.Time
 	)
 
 	query := `
-		SELECT u.id, u.username, u.created_at
+		SELECT u.id, u.username, u.role, u.created_at
 		FROM sessions s
 		JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = ? AND s.expires_at > ?`
 
-	err := s.db.QueryRowContext(ctx, query, tokenHash, now.UTC().Format(timeFormat)).Scan(&u.ID, &u.Username, &created)
+	err := s.db.QueryRowContext(ctx, query, tokenHash, now.UTC().Format(timeFormat)).Scan(&u.ID, &u.Username, &u.Role, &created)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
