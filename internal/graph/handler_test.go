@@ -61,6 +61,20 @@ func (f fakeServers) Create(ctx context.Context, in service.CreateInput) (servic
 	return service.Server{ID: 9, Name: in.Name, Game: in.Game, Status: service.StatusStopped, Settings: in.Settings}, nil
 }
 
+func (f fakeServers) Mods(ctx context.Context, id int64) ([]service.ModFile, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return []service.ModFile{{Name: "sodium.jar", Size: 1024, ModifiedAt: time.Date(2026, 12, 16, 9, 0, 0, 0, time.UTC)}}, nil
+}
+
+func (f fakeServers) DeleteMod(ctx context.Context, id int64, name string) error {
+	if f.gotID != nil {
+		*f.gotID = id
+	}
+	return f.err
+}
+
 func (f fakeServers) UpdateSettings(ctx context.Context, id int64, changes map[string]string) (service.Server, error) {
 	if f.err != nil {
 		return service.Server{}, f.err
@@ -220,6 +234,24 @@ func TestQueries(t *testing.T) {
 			ctx:      loggedIn,
 			query:    `{ games { key hasConsole } }`,
 			wantData: `{"key":"minecraft","hasConsole":true}`,
+		},
+		{
+			name:     "games say which have mods",
+			ctx:      loggedIn,
+			query:    `{ games { key hasMods } }`,
+			wantData: `{"key":"zomboid","hasMods":false}`,
+		},
+		{
+			name:     "mods",
+			ctx:      loggedIn,
+			query:    `{ mods(serverId: "1") { name size modifiedAt } }`,
+			wantData: `{"mods":[{"name":"sodium.jar","size":1024,"modifiedAt":"2026-12-16T09:00:00Z"}]}`,
+		},
+		{
+			name:     "deleteMod",
+			ctx:      loggedIn,
+			query:    `mutation { deleteMod(serverId: "1", name: "sodium.jar") }`,
+			wantData: `{"deleteMod":true}`,
 		},
 		{
 			name:     "me shows role and permissions",

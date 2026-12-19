@@ -78,7 +78,7 @@ func (s *Servers) Create(ctx context.Context, in CreateInput) (Server, error) {
 	dctx, cancel := context.WithTimeout(ctx, createTimeout)
 	defer cancel()
 
-	containerID, err := s.docker.CreateContainer(dctx, containerSpec(id, in.Name, tmpl, settings, ports))
+	containerID, err := s.docker.CreateContainer(dctx, s.containerSpec(id, in.Name, tmpl, settings, ports))
 	if err == nil {
 		err = s.store.SetContainerID(ctx, id, containerID)
 		if err != nil {
@@ -118,7 +118,7 @@ func (s *Servers) undo(id int64, containerID string) {
 // containerSpec turns a template and settings into what Docker needs.
 // Names are prefixed with "leviathan-" so they're easy to spot in
 // `docker ps` and `docker volume ls`.
-func containerSpec(id int64, name string, tmpl games.Template, settings map[string]string, ports []store.Port) docker.ContainerSpec {
+func (s *Servers) containerSpec(id int64, name string, tmpl games.Template, settings map[string]string, ports []store.Port) docker.ContainerSpec {
 	spec := docker.ContainerSpec{
 		Name:    "leviathan-" + name,
 		Image:   tmpl.Image,
@@ -133,6 +133,9 @@ func containerSpec(id int64, name string, tmpl games.Template, settings map[stri
 	}
 	for i, target := range tmpl.Volumes {
 		spec.Volumes[volumeName(name, i)] = target
+	}
+	if dir := s.modsDir(name, tmpl); dir != "" {
+		spec.Binds = map[string]string{dir: tmpl.ModsPath}
 	}
 	return spec
 }

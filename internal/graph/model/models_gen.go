@@ -24,6 +24,10 @@ type Game struct {
 	Settings []*GameSetting `json:"settings"`
 	// Whether sendCommand works for this game. All games have logs.
 	HasConsole bool `json:"hasConsole"`
+	// Whether the game has a mods folder (see mods and deleteMod).
+	HasMods bool `json:"hasMods"`
+	// Which files go in the mods folder. Empty when hasMods is false.
+	ModsHelp string `json:"modsHelp"`
 }
 
 // A game server Leviathan manages. Named GameServer to avoid confusion with ServerInfo.
@@ -51,6 +55,14 @@ type GameSetting struct {
 	// Range when type is INT.
 	Min *int `json:"min,omitempty"`
 	Max *int `json:"max,omitempty"`
+}
+
+type ModFile struct {
+	Name string `json:"name"`
+	// Size in bytes.
+	Size int `json:"size"`
+	// RFC 3339 time, UTC.
+	ModifiedAt string `json:"modifiedAt"`
 }
 
 type Mutation struct {

@@ -90,7 +90,11 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 	if dockerErr != nil {
 		fmt.Fprintf(log, "warning: docker unavailable, game servers can't be managed: %v\n", dockerErr)
 	}
-	servers := service.NewServers(db, dk)
+	modsDir, err := cfg.ModsDir()
+	if err != nil {
+		return err
+	}
+	servers := service.NewServers(db, dk).WithModsRoot(modsDir)
 	if dockerErr == nil {
 		go syncDocker(ctx, servers, log)
 	}
@@ -99,6 +103,7 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 		DB:     db,
 		Docker: dk,
 		Auth:   service.NewAuth(db),
+		Mods:   servers,
 		GraphQL: graph.NewHandler(&graph.Resolver{
 			Users:   service.NewUsers(db),
 			Servers: servers,

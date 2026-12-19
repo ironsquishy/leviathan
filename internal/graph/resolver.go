@@ -31,6 +31,8 @@ type serverService interface {
 	Stop(ctx context.Context, id int64) (service.Server, error)
 	Create(ctx context.Context, in service.CreateInput) (service.Server, error)
 	UpdateSettings(ctx context.Context, id int64, changes map[string]string) (service.Server, error)
+	Mods(ctx context.Context, id int64) ([]service.ModFile, error)
+	DeleteMod(ctx context.Context, id int64, name string) error
 	Delete(ctx context.Context, id int64, deleteData bool) error
 	Logs(ctx context.Context, id int64, tail int) (<-chan string, error)
 	SendCommand(ctx context.Context, id int64, command string) (string, error)
@@ -126,7 +128,14 @@ func toModelGame(t games.Template) *model.Game {
 		}
 		settings = append(settings, gs)
 	}
-	return &model.Game{Key: t.Key, Name: t.Name, HasConsole: len(t.Console) > 0, Settings: settings}
+	return &model.Game{
+		Key:        t.Key,
+		Name:       t.Name,
+		HasConsole: len(t.Console) > 0,
+		HasMods:    t.ModsPath != "",
+		ModsHelp:   t.ModsHelp,
+		Settings:   settings,
+	}
 }
 
 // settingsMap turns GraphQL key/value pairs into a map, rejecting a key

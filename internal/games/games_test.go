@@ -3,6 +3,7 @@ package games
 import (
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -111,7 +112,8 @@ func TestEnvFor(t *testing.T) {
 
 	want := []string{
 		"DIFFICULTY=hard", "EULA=TRUE", "MAX_PLAYERS=10", "MEMORY=2G",
-		"MODE=survival", "MOTD=A Leviathan server", "VERSION=LATEST",
+		"MODE=survival", "MOTD=A Leviathan server", "REMOVE_OLD_MODS=TRUE",
+		"TYPE=VANILLA", "VERSION=LATEST",
 	}
 	if got := mc.EnvFor(values); !reflect.DeepEqual(got, want) {
 		t.Fatalf("EnvFor =\n%q\nwant\n%q", got, want)
@@ -133,5 +135,19 @@ func TestHasAndIsSecret(t *testing.T) {
 	}
 	if !vh.IsSecret("password") || vh.IsSecret("world_name") || vh.IsSecret("cheats") {
 		t.Error("IsSecret: only password is secret")
+	}
+}
+
+func TestModsPaths(t *testing.T) {
+	for _, tmpl := range All() {
+		if (tmpl.ModsPath == "") != (tmpl.ModsHelp == "") {
+			t.Errorf("%s: ModsPath and ModsHelp must be set together", tmpl.Key)
+		}
+		if tmpl.ModsPath != "" && !strings.HasPrefix(tmpl.ModsPath, "/") {
+			t.Errorf("%s: ModsPath %q must be absolute", tmpl.Key, tmpl.ModsPath)
+		}
+	}
+	if zb, _ := Get("zomboid"); zb.ModsPath != "" {
+		t.Error("zomboid mods come from the Workshop, not a folder")
 	}
 }

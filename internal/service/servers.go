@@ -92,13 +92,22 @@ type containers interface {
 }
 
 type Servers struct {
-	store  serverStore
-	docker containers
+	store    serverStore
+	docker   containers
+	modsRoot string // host folder holding one mods folder per server
 }
 
 // NewServers returns a Servers service backed by s and d.
 func NewServers(s serverStore, d containers) *Servers {
 	return &Servers{store: s, docker: d}
+}
+
+// WithModsRoot turns on the mods manager, keeping each server's mod files
+// in a folder under dir. dir must be an absolute path, because Docker
+// mounts it into containers.
+func (s *Servers) WithModsRoot(dir string) *Servers {
+	s.modsRoot = dir
+	return s
 }
 
 // List returns every server with its live status. If Docker can't be

@@ -21,6 +21,9 @@ const (
 // dbFileName is the SQLite file created inside DataDir.
 const dbFileName = "leviathan.db"
 
+// modsDirName is the folder inside DataDir that holds mod files.
+const modsDirName = "mods"
+
 // dataDirPerm lets the owner read/write/enter the folder, lets the group
 // read and enter it, and gives everyone else no access.
 const dataDirPerm os.FileMode = 0o750
@@ -107,6 +110,12 @@ func (c Config) validate() error {
 // EnsureDataDir creates DataDir (and any parents) if it doesn't exist.
 func (c Config) EnsureDataDir() error {
 	return os.MkdirAll(c.DataDir, dataDirPerm)
+}
+
+// ModsDir returns the absolute path of the folder that holds each server's
+// mods folder. It's absolute because Docker mounts it into containers.
+func (c Config) ModsDir() (string, error) {
+	return filepath.Abs(filepath.Join(c.DataDir, modsDirName))
 }
 
 // DBPath returns the full path to the SQLite database file.

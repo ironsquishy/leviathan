@@ -102,3 +102,14 @@ func TestDBPath(t *testing.T) {
 		})
 	}
 }
+
+func TestModsDir(t *testing.T) {
+	got, err := Config{DataDir: "./data"}.ModsDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wd, _ := os.Getwd()
+	if want := filepath.Join(wd, "data", "mods"); got != want {
+		t.Fatalf("ModsDir() = %q, want %q (absolute, for Docker)", got, want)
+	}
+}

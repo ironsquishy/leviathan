@@ -3,6 +3,7 @@ package docker
 import (
 	"context"
 	"fmt"
+	"os"
 	"strconv"
 
 	"github.com/containerd/errdefs"
@@ -30,6 +31,7 @@ type ContainerSpec struct {
 	Env     []string // "KEY=value" lines
 	Ports   []PortBinding
 	Volumes map[string]string // Docker volume name -> folder in the container
+	Binds   map[string]string // folder on the host -> folder in the container
 	Labels  map[string]string // added to LabelManaged
 }
 
@@ -52,11 +54,18 @@ func (c *Client) CreateContainer(ctx context.Context, spec ContainerSpec) (strin
 		bindings[port] = append(bindings[port], network.PortBinding{HostPort: strconv.Itoa(p.HostPort)})
 	}
 
-	mounts := make([]mount.Mount, 0, len(spec.Volumes))
+	mounts := make([]mount.Mount, 0, len(spec.Volumes)+len(spec.Binds))
 	for name, target := range spec.Volumes {
 		// A named volume is created by Docker on first use and survives
 		// the container being removed, so saves are kept.
 		mounts = append(mounts, mount.Mount{Type: mount.TypeVolume, Source: name, Target: target})
+	}
+	for source, target := range spec.Binds {
+		// Docker refuses to bind a host folder that doesn't exist.
+		if err := os.MkdirAll(source, 0o755); err != nil {
+			return "", fmt.Errorf("create %s: %w", source, err)
+		}
+		mounts = append(mounts, mount.Mount{Type: mount.TypeBind, Source: source, Target: target})
 	}
 
 	labels := map[string]string{LabelManaged: "true"}

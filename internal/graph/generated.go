@@ -40,7 +40,9 @@ type DirectiveRoot struct {
 type ComplexityRoot struct {
 	Game struct {
 		HasConsole func(childComplexity int) int
+		HasMods    func(childComplexity int) int
 		Key        func(childComplexity int) int
+		ModsHelp   func(childComplexity int) int
 		Name       func(childComplexity int) int
 		Settings   func(childComplexity int) int
 	}
@@ -68,8 +70,15 @@ type ComplexityRoot struct {
 		Type     func(childComplexity int) int
 	}
 
+	ModFile struct {
+		ModifiedAt func(childComplexity int) int
+		Name       func(childComplexity int) int
+		Size       func(childComplexity int) int
+	}
+
 	Mutation struct {
 		CreateServer         func(childComplexity int, input model.CreateServerInput) int
+		DeleteMod            func(childComplexity int, serverID string, name string) int
 		DeleteServer         func(childComplexity int, id string, deleteData bool) int
 		SendCommand          func(childComplexity int, id string, command string) int
 		SetUserRole          func(childComplexity int, id string, role model.Role) int
@@ -87,6 +96,7 @@ type ComplexityRoot struct {
 	Query struct {
 		Games      func(childComplexity int) int
 		Me         func(childComplexity int) int
+		Mods       func(childComplexity int, serverID string) int
 		Roles      func(childComplexity int) int
 		ServerInfo func(childComplexity int) int
 		Servers    func(childComplexity int) int
@@ -133,6 +143,7 @@ type MutationResolver interface {
 	SendCommand(ctx context.Context, id string, command string) (string, error)
 	CreateServer(ctx context.Context, input model.CreateServerInput) (*model.GameServer, error)
 	UpdateServerSettings(ctx context.Context, id string, settings []*model.SettingInput) (*model.GameServer, error)
+	DeleteMod(ctx context.Context, serverID string, name string) (bool, error)
 	SetUserRole(ctx context.Context, id string, role model.Role) (*model.User, error)
 }
 type QueryResolver interface {
@@ -141,6 +152,7 @@ type QueryResolver interface {
 	Users(ctx context.Context) ([]*model.User, error)
 	Roles(ctx context.Context) ([]*model.RoleInfo, error)
 	Games(ctx context.Context) ([]*model.Game, error)
+	Mods(ctx context.Context, serverID string) ([]*model.ModFile, error)
 	Servers(ctx context.Context) ([]*model.GameServer, error)
 }
 type SubscriptionResolver interface {
@@ -171,12 +183,24 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Game.HasConsole(childComplexity), true
+	case "Game.hasMods":
+		if e.ComplexityRoot.Game.HasMods == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Game.HasMods(childComplexity), true
 	case "Game.key":
 		if e.ComplexityRoot.Game.Key == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Game.Key(childComplexity), true
+	case "Game.modsHelp":
+		if e.ComplexityRoot.Game.ModsHelp == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Game.ModsHelp(childComplexity), true
 	case "Game.name":
 		if e.ComplexityRoot.Game.Name == nil {
 			break
@@ -294,6 +318,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.GameSetting.Type(childComplexity), true
 
+	case "ModFile.modifiedAt":
+		if e.ComplexityRoot.ModFile.ModifiedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ModFile.ModifiedAt(childComplexity), true
+	case "ModFile.name":
+		if e.ComplexityRoot.ModFile.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ModFile.Name(childComplexity), true
+	case "ModFile.size":
+		if e.ComplexityRoot.ModFile.Size == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ModFile.Size(childComplexity), true
+
 	case "Mutation.createServer":
 		if e.ComplexityRoot.Mutation.CreateServer == nil {
 			break
@@ -305,6 +348,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateServer(childComplexity, args["input"].(model.CreateServerInput)), true
+	case "Mutation.deleteMod":
+		if e.ComplexityRoot.Mutation.DeleteMod == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_deleteMod_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.DeleteMod(childComplexity, args["serverId"].(string), args["name"].(string)), true
 	case "Mutation.deleteServer":
 		if e.ComplexityRoot.Mutation.DeleteServer == nil {
 			break
@@ -404,6 +458,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Me(childComplexity), true
+	case "Query.mods":
+		if e.ComplexityRoot.Query.Mods == nil {
+			break
+		}
+
+		args, err := ec.field_Query_mods_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.Mods(childComplexity, args["serverId"].(string)), true
 	case "Query.roles":
 		if e.ComplexityRoot.Query.Roles == nil {
 			break
@@ -620,7 +685,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "console.graphqls" "games.graphqls" "schema.graphqls" "servers.graphqls"
+//go:embed "console.graphqls" "games.graphqls" "mods.graphqls" "schema.graphqls" "servers.graphqls"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -634,6 +699,7 @@ func sourceData(filename string) string {
 var sources = []*ast.Source{
 	{Name: "console.graphqls", Input: sourceData("console.graphqls"), BuiltIn: false},
 	{Name: "games.graphqls", Input: sourceData("games.graphqls"), BuiltIn: false},
+	{Name: "mods.graphqls", Input: sourceData("mods.graphqls"), BuiltIn: false},
 	{Name: "schema.graphqls", Input: sourceData("schema.graphqls"), BuiltIn: false},
 	{Name: "servers.graphqls", Input: sourceData("servers.graphqls"), BuiltIn: false},
 }
@@ -653,6 +719,10 @@ func (ec *executionContext) childFields_Game(ctx context.Context, field graphql.
 		return ec.fieldContext_Game_settings(ctx, field)
 	case "hasConsole":
 		return ec.fieldContext_Game_hasConsole(ctx, field)
+	case "hasMods":
+		return ec.fieldContext_Game_hasMods(ctx, field)
+	case "modsHelp":
+		return ec.fieldContext_Game_modsHelp(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Game", field.Name)
 }
@@ -701,6 +771,18 @@ func (ec *executionContext) childFields_GameSetting(ctx context.Context, field g
 		return ec.fieldContext_GameSetting_max(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type GameSetting", field.Name)
+}
+
+func (ec *executionContext) childFields_ModFile(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "name":
+		return ec.fieldContext_ModFile_name(ctx, field)
+	case "size":
+		return ec.fieldContext_ModFile_size(ctx, field)
+	case "modifiedAt":
+		return ec.fieldContext_ModFile_modifiedAt(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ModFile", field.Name)
 }
 
 func (ec *executionContext) childFields_Port(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -893,6 +975,28 @@ func (ec *executionContext) field_Mutation_createServer_args(ctx context.Context
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_deleteMod_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "serverId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["serverId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "name",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["name"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_deleteServer_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -1020,6 +1124,20 @@ func (ec *executionContext) field_Query___type_args(ctx context.Context, rawArgs
 		return nil, err
 	}
 	args["name"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_mods_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "serverId",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["serverId"] = arg0
 	return args, nil
 }
 
@@ -1218,6 +1336,52 @@ func (ec *executionContext) _Game_hasConsole(ctx context.Context, field graphql.
 }
 func (ec *executionContext) fieldContext_Game_hasConsole(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Game", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _Game_hasMods(ctx context.Context, field graphql.CollectedField, obj *model.Game) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Game_hasMods(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HasMods, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Game_hasMods(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Game", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _Game_modsHelp(ctx context.Context, field graphql.CollectedField, obj *model.Game) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Game_modsHelp(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ModsHelp, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Game_modsHelp(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Game", field, false, false, "String")
 }
 
 func (ec *executionContext) _GameServer_id(ctx context.Context, field graphql.CollectedField, obj *model.GameServer) (ret graphql.Marshaler) {
@@ -1629,6 +1793,75 @@ func (ec *executionContext) fieldContext_GameSetting_max(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "Int")
 }
 
+func (ec *executionContext) _ModFile_name(ctx context.Context, field graphql.CollectedField, obj *model.ModFile) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ModFile_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ModFile_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ModFile", field, false, false, "String")
+}
+
+func (ec *executionContext) _ModFile_size(ctx context.Context, field graphql.CollectedField, obj *model.ModFile) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ModFile_size(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Size, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ModFile_size(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ModFile", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ModFile_modifiedAt(ctx context.Context, field graphql.CollectedField, obj *model.ModFile) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ModFile_modifiedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ModifiedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ModFile_modifiedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ModFile", field, false, false, "String")
+}
+
 func (ec *executionContext) _Mutation_startServer(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -1887,6 +2120,50 @@ func (ec *executionContext) fieldContext_Mutation_updateServerSettings(ctx conte
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_updateServerSettings_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_deleteMod(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_deleteMod(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().DeleteMod(ctx, fc.Args["serverId"].(string), fc.Args["name"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_deleteMod(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_deleteMod_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -2162,6 +2439,50 @@ func (ec *executionContext) fieldContext_Query_games(_ context.Context, field gr
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Game(ctx, field)
 		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_mods(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_mods(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().Mods(ctx, fc.Args["serverId"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.ModFile) graphql.Marshaler {
+			return ec.marshalNModFile2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐModFileᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_mods(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ModFile(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_mods_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -3811,6 +4132,16 @@ func (ec *executionContext) _Game(ctx context.Context, sel ast.SelectionSet, obj
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "hasMods":
+			out.Values[i] = ec._Game_hasMods(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "modsHelp":
+			out.Values[i] = ec._Game_modsHelp(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -3969,6 +4300,49 @@ func (ec *executionContext) _GameSetting(ctx context.Context, sel ast.SelectionS
 	return out
 }
 
+var modFileImplementors = []string{"ModFile"}
+
+func (ec *executionContext) _ModFile(ctx context.Context, sel ast.SelectionSet, obj *model.ModFile) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, modFileImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ModFile")
+		case "name":
+			out.Values[i] = ec._ModFile_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "size":
+			out.Values[i] = ec._ModFile_size(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "modifiedAt":
+			out.Values[i] = ec._ModFile_modifiedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var mutationImplementors = []string{"Mutation"}
 
 func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
@@ -4026,6 +4400,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "updateServerSettings":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updateServerSettings(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deleteMod":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_deleteMod(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -4145,6 +4526,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_games(ctx, field)
+				})
+		case "mods":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_mods(ctx, field)
 				})
 		case "servers":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -4854,6 +5241,30 @@ func (ec *executionContext) marshalNInt2int(ctx context.Context, sel ast.Selecti
 		graphql.AddInvalidNullFromMarshaler(ctx, "Int!")
 	}
 	return res
+}
+
+func (ec *executionContext) marshalNModFile2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐModFileᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModFile) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNModFile2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐModFile(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNModFile2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐModFile(ctx context.Context, sel ast.SelectionSet, v *model.ModFile) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "ModFile!")
+		return graphql.Null
+	}
+	return ec._ModFile(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNPort2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐPortᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Port) graphql.Marshaler {

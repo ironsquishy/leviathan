@@ -105,7 +105,7 @@ func (s *Servers) replaceContainer(ctx context.Context, r store.Server, tmpl gam
 		}
 	}
 
-	containerID, err := s.docker.CreateContainer(ctx, containerSpec(r.ID, r.Name, tmpl, settings, r.Ports))
+	containerID, err := s.docker.CreateContainer(ctx, s.containerSpec(r.ID, r.Name, tmpl, settings, r.Ports))
 	if err == nil {
 		err = s.store.ReplaceContainer(ctx, r.ID, containerID, settings)
 		if err != nil {
@@ -129,7 +129,7 @@ func (s *Servers) restore(r store.Server, tmpl games.Template, start bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 
-	containerID, err := s.docker.CreateContainer(ctx, containerSpec(r.ID, r.Name, tmpl, r.Settings, r.Ports))
+	containerID, err := s.docker.CreateContainer(ctx, s.containerSpec(r.ID, r.Name, tmpl, r.Settings, r.Ports))
 	if err == nil {
 		err = s.store.ReplaceContainer(ctx, r.ID, containerID, r.Settings)
 	}

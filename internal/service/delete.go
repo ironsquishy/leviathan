@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/ironsquishy/leviathan/internal/games"
@@ -48,6 +49,11 @@ func (s *Servers) Delete(ctx context.Context, id int64, deleteData bool) error {
 		for i := range tmpl.Volumes {
 			if err := s.docker.RemoveVolume(ctx, volumeName(r.Name, i)); err != nil {
 				return fmt.Errorf("delete data of %s: %w", r.Name, err)
+			}
+		}
+		if dir := s.modsDir(r.Name, tmpl); dir != "" {
+			if err := os.RemoveAll(dir); err != nil {
+				return fmt.Errorf("delete mods of %s: %w", r.Name, err)
 			}
 		}
 	}

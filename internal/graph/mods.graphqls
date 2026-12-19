@@ -1,0 +1,20 @@
+# Mod files. Uploads aren't GraphQL: send the file to
+# POST /api/servers/{id}/mods as multipart form data (field "file").
+
+extend type Query {
+  "The files in a server's mods folder. Fails for games without one."
+  mods(serverId: ID!): [ModFile!]!
+}
+
+extend type Mutation {
+  "Delete one mod file. Needs server.mods. Takes effect at the next start."
+  deleteMod(serverId: ID!, name: String!): Boolean!
+}
+
+type ModFile {
+  name: String!
+  "Size in bytes."
+  size: Int!
+  "RFC 3339 time, UTC."
+  modifiedAt: String!
+}

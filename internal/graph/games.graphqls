@@ -26,6 +26,10 @@ type Game {
   settings: [GameSetting!]!
   "Whether sendCommand works for this game. All games have logs."
   hasConsole: Boolean!
+   "Whether the game has a mods folder (see mods and deleteMod)."
+  hasMods: Boolean!
+  "Which files go in the mods folder. Empty when hasMods is false."
+  modsHelp: String!
 }
 
 "One setting a user can change. The UI builds its form from these."

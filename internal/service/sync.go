@@ -88,7 +88,7 @@ func (s *Servers) recreate(ctx context.Context, r store.Server) (string, error) 
 	ctx, cancel := context.WithTimeout(ctx, createTimeout) // may pull the image
 	defer cancel()
 
-	containerID, err := s.docker.CreateContainer(ctx, containerSpec(r.ID, r.Name, tmpl, settings, r.Ports))
+	containerID, err := s.docker.CreateContainer(ctx, s.containerSpec(r.ID, r.Name, tmpl, settings, r.Ports))
 	if err != nil {
 		return "", err
 	}

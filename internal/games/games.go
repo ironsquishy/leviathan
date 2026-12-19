@@ -62,6 +62,11 @@ type Template struct {
 	// container; the user's text is added as the last argument. Empty
 	// means the game has no console commands, only logs.
 	Console []string
+	// ModsPath is the folder inside the container where uploaded mod files
+	// go. Empty means the game has no mods manager.
+	ModsPath string
+	// ModsHelp tells users which files belong there.
+	ModsHelp string
 }
 
 var (

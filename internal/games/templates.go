@@ -12,9 +12,16 @@ var templates = []Template{
 		Image:   "itzg/minecraft-server",
 		Ports:   []Port{{HostPort: 25565, ContainerPort: 25565, Protocol: "tcp"}},
 		Volumes: []string{"/data"},
-		Env:     map[string]string{"EULA": "TRUE"}, // accepts Mojang's EULA, required to start
-		Console: []string{"rcon-cli"},              // built into the image, talks to the server over RCON
+		Env: map[string]string{
+			"EULA":            "TRUE", // accepts Mojang's EULA, required to start
+			"REMOVE_OLD_MODS": "TRUE", // clear old mod jars at start, so deleted mods stay deleted
+		},
+		Console: []string{"rcon-cli"}, // built into the image, talks to the server over RCON
+		// The image copies /mods into /data/mods at every start.
+		ModsPath: "/mods",
+		ModsHelp: "Mod .jar files. Set Server type to the loader they're built for (Fabric, Forge or NeoForge), then restart.",
 		Settings: []Setting{
+			{Key: "type", Label: "Server type", Help: "Mods need Fabric, Forge or NeoForge", Type: TypeEnum, Default: "VANILLA", Options: []string{"VANILLA", "FABRIC", "FORGE", "NEOFORGE"}, Env: "TYPE"},
 			{Key: "version", Label: "Version", Help: "Minecraft version, or LATEST", Type: TypeString, Default: "LATEST", Required: true, Env: "VERSION"},
 			{Key: "difficulty", Label: "Difficulty", Type: TypeEnum, Default: "normal", Options: []string{"peaceful", "easy", "normal", "hard"}, Env: "DIFFICULTY"},
 			{Key: "mode", Label: "Game mode", Type: TypeEnum, Default: "survival", Options: []string{"survival", "creative", "adventure", "spectator"}, Env: "MODE"},
@@ -32,11 +39,16 @@ var templates = []Template{
 			{HostPort: 2457, ContainerPort: 2457, Protocol: "udp"},
 		},
 		Volumes: []string{"/config", "/opt/valheim"},
+		// Inside the /config volume; the image loads plugins from here when
+		// BepInEx is on.
+		ModsPath: "/config/bepinex/plugins",
+		ModsHelp: "BepInEx plugin .dll files. Turn on BepInEx in settings, then restart.",
 		Settings: []Setting{
 			{Key: "server_name", Label: "Server name", Help: "Shown in the server browser", Type: TypeString, Default: "Leviathan Valheim", Required: true, Env: "SERVER_NAME"},
 			{Key: "world_name", Label: "World name", Type: TypeString, Default: "Dedicated", Required: true, Env: "WORLD_NAME"},
 			{Key: "password", Label: "Password", Help: "Players need it to join", Type: TypeString, Required: true, Secret: true, MinLen: 5, Env: "SERVER_PASS"},
 			{Key: "public", Label: "List publicly", Type: TypeBool, Default: "false", Env: "SERVER_PUBLIC"},
+			{Key: "bepinex", Label: "BepInEx mods", Help: "Load the plugins in the mods folder", Type: TypeBool, Default: "false", Env: "BEPINEX"},
 		},
 	},
 	{
