@@ -50,6 +50,8 @@ type GameSetting struct {
 	Default  string      `json:"default"`
 	Required bool        `json:"required"`
 	Secret   bool        `json:"secret"`
+	// A BOOL the user must turn on, such as agreeing to a EULA. Show a checkbox.
+	Accept bool `json:"accept"`
 	// Allowed values when type is ENUM.
 	Options []string `json:"options"`
 	// Range when type is INT.

@@ -1,0 +1,41 @@
+# GoReleaser builds the release binaries and uploads them to GitHub.
+# Docs: https://goreleaser.com/customization/
+#   Try it locally (no upload):  goreleaser release --snapshot --clean
+version: 2
+
+project_name: leviathan
+
+builds:
+  - id: leviathan
+    main: ./cmd/leviathan
+    binary: leviathan
+    env:
+      # No C compiler needed: the SQLite driver is pure Go. The binary
+      # then runs on any Linux, with no libraries to install.
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath] # no local folder paths in the binary
+    ldflags:
+      - -s -w
+      - -X github.com/ironsquishy/leviathan/internal/buildinfo.Version={{ .Version }}
+      - -X github.com/ironsquishy/leviathan/internal/buildinfo.Commit={{ .ShortCommit }}
+      - -X github.com/ironsquishy/leviathan/internal/buildinfo.Date={{ .Date }}
+    mod_timestamp: "{{ .CommitTimestamp }}" # same source, same bytes
+
+archives:
+  - formats: [tar.gz]
+    # No version in the name, so install.sh can always fetch
+    # releases/latest/download/leviathan_linux_amd64.tar.gz.
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - packaging/leviathan.service
+
+checksum:
+  name_template: checksums.txt # sha256, checked by install.sh
+
+changelog:
+  use: git
+  filters:
+    exclude: ["^docs:", "^test:", "^chore:"]

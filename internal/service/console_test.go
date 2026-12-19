@@ -47,7 +47,7 @@ func newConsoleTest(t *testing.T) (*Servers, *consoleDocker) {
 	d := &consoleDocker{createDocker: cd, logs: []string{"Starting", "Done!"}}
 	svc := NewServers(st, d)
 
-	if _, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft"}); err != nil {
+	if _, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.Create(loggedIn(), CreateInput{Name: "vh", Game: "valheim", Settings: map[string]string{"password": "hunter22"}}); err != nil {

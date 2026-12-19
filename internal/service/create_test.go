@@ -28,6 +28,12 @@ func (*fakeDocker) CreateContainer(context.Context, docker.ContainerSpec) (strin
 }
 func (*fakeDocker) RemoveContainer(context.Context, string) error { return errNotUsed }
 
+// acceptEULA is the setting every Minecraft server needs. A new map each
+// time, so one test can't change another's.
+func acceptEULA() map[string]string {
+	return map[string]string{"eula": "true"}
+}
+
 // createDocker is a fake Docker for Create: it records the specs it was
 // given and can be told to fail. Embedding *fakeDocker gives it the other
 // methods; the two below replace fakeDocker's versions.
@@ -83,13 +89,14 @@ func TestCreate(t *testing.T) {
 		in      CreateInput
 		wantErr error
 	}{
-		{name: "minecraft with defaults", ctx: loggedIn(), in: CreateInput{Name: "mc", Game: "minecraft"}},
+		{name: "minecraft without the EULA", ctx: loggedIn(), in: CreateInput{Name: "mc", Game: "minecraft"}, wantErr: games.ErrInvalidSetting},
+		{name: "minecraft with defaults", ctx: loggedIn(), in: CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()}},
 		{name: "valheim with password", ctx: loggedIn(), in: CreateInput{Name: "vh", Game: "valheim", Settings: map[string]string{"password": "hunter22"}}},
 		{name: "zomboid with passwords", ctx: loggedIn(), in: CreateInput{Name: "pz", Game: "zomboid", Settings: map[string]string{"admin_password": "changeme1", "password": "friends"}}},
-		{name: "bad name", ctx: loggedIn(), in: CreateInput{Name: "My Server!", Game: "minecraft"}, wantErr: ErrInvalidServerName},
+		{name: "bad name", ctx: loggedIn(), in: CreateInput{Name: "My Server!", Game: "minecraft", Settings: acceptEULA()}, wantErr: ErrInvalidServerName},
 		{name: "unknown game", ctx: loggedIn(), in: CreateInput{Name: "x", Game: "tetris"}, wantErr: games.ErrUnknownGame},
-		{name: "bad setting", ctx: loggedIn(), in: CreateInput{Name: "x", Game: "minecraft", Settings: map[string]string{"difficulty": "nightmare"}}, wantErr: games.ErrInvalidSetting},
-		{name: "not logged in", ctx: context.Background(), in: CreateInput{Name: "x", Game: "minecraft"}, wantErr: ErrUnauthenticated},
+		{name: "bad setting", ctx: loggedIn(), in: CreateInput{Name: "x", Game: "minecraft", Settings: map[string]string{"eula": "true", "difficulty": "nightmare"}}, wantErr: games.ErrInvalidSetting},
+		{name: "not logged in", ctx: context.Background(), in: CreateInput{Name: "x", Game: "minecraft", Settings: acceptEULA()}, wantErr: ErrUnauthenticated},
 	}
 
 	for _, tc := range tests {
@@ -119,7 +126,7 @@ func TestCreate(t *testing.T) {
 func TestCreateBuildsSpec(t *testing.T) {
 	svc, d, _ := newCreateTest(t)
 
-	got, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: map[string]string{"difficulty": "hard"}})
+	got, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: map[string]string{"eula": "true", "difficulty": "hard"}})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -131,7 +138,7 @@ func TestCreateBuildsSpec(t *testing.T) {
 	if spec.Name != "leviathan-mc" || spec.Image != "itzg/minecraft-server" {
 		t.Fatalf("spec = %+v", spec)
 	}
-	for _, want := range []string{"EULA=TRUE", "DIFFICULTY=hard", "MAX_PLAYERS=10"} {
+	for _, want := range []string{"EULA=true", "DIFFICULTY=hard", "MAX_PLAYERS=10"} {
 		if !slices.Contains(spec.Env, want) {
 			t.Errorf("Env %v is missing %s", spec.Env, want)
 		}
@@ -151,14 +158,14 @@ func TestCreateConflicts(t *testing.T) {
 	svc, _, _ := newCreateTest(t)
 	ctx := loggedIn()
 
-	if _, err := svc.Create(ctx, CreateInput{Name: "mc", Game: "minecraft"}); err != nil {
+	if _, err := svc.Create(ctx, CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()}); err != nil {
 		t.Fatalf("first Create: %v", err)
 	}
-	if _, err := svc.Create(ctx, CreateInput{Name: "mc", Game: "minecraft"}); !errors.Is(err, store.ErrServerNameTaken) {
+	if _, err := svc.Create(ctx, CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()}); !errors.Is(err, store.ErrServerNameTaken) {
 		t.Fatalf("same name: err = %v, want ErrServerNameTaken", err)
 	}
 	// Both Minecraft servers want host port 25565 by default.
-	if _, err := svc.Create(ctx, CreateInput{Name: "mc2", Game: "minecraft"}); !errors.Is(err, store.ErrPortInUse) {
+	if _, err := svc.Create(ctx, CreateInput{Name: "mc2", Game: "minecraft", Settings: acceptEULA()}); !errors.Is(err, store.ErrPortInUse) {
 		t.Fatalf("same port: err = %v, want ErrPortInUse", err)
 	}
 }
@@ -167,7 +174,7 @@ func TestCreateUndoesOnDockerFailure(t *testing.T) {
 	svc, d, st := newCreateTest(t)
 	d.createErr = errors.New("pull failed: no internet")
 
-	_, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft"})
+	_, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()})
 	if err == nil || !strings.Contains(err.Error(), "no internet") {
 		t.Fatalf("err = %v, want the Docker error", err)
 	}
@@ -182,7 +189,7 @@ func TestCreateUndoesOnDockerFailure(t *testing.T) {
 	}
 
 	d.createErr = nil
-	if _, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft"}); err != nil {
+	if _, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()}); err != nil {
 		t.Fatalf("retry after failure: %v", err)
 	}
 }

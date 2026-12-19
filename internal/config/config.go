@@ -16,6 +16,7 @@ import (
 const (
 	envAddr    = "LEVIATHAN_ADDR"
 	envDataDir = "LEVIATHAN_DATA_DIR"
+	envConfig  = "LEVIATHAN_CONFIG"
 )
 
 // dbFileName is the SQLite file created inside DataDir.
@@ -35,6 +36,19 @@ const dataDirPerm os.FileMode = 0o750
 type Config struct {
 	Addr    string `toml:"addr"`
 	DataDir string `toml:"data_dir"`
+}
+
+// systemConfigPath is where the installer puts the config file.
+const systemConfigPath = "/etc/leviathan/config.toml"
+
+// DefaultPath is the config file used when --config isn't given:
+// $LEVIATHAN_CONFIG if set, else the installer's file. On a machine
+// without that file (such as a dev laptop) Load just uses the defaults.
+func DefaultPath() string {
+	if p, ok := os.LookupEnv(envConfig); ok {
+		return p
+	}
+	return systemConfigPath
 }
 
 // Default returns the settings used when no config file or environment

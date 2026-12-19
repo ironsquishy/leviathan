@@ -6,13 +6,21 @@ ports:
   - {host_port: 25565, container_port: 25565, protocol: tcp}
 volumes: [/data]
 env:
-  EULA: "TRUE"            # accepts Mojang's EULA, required to start
   REMOVE_OLD_MODS: "TRUE" # clear old mod jars at start, so deleted mods stay deleted
 console: [rcon-cli]       # built into the image, talks to the server over RCON
 # The image copies /mods into /data/mods at every start.
 mods_path: /mods
 mods_help: Mod .jar files. Set Server type to the loader they're built for (Fabric, Forge or NeoForge), then restart.
 settings:
+  # The server won't start until its owner accepts Mojang's EULA. The user
+  # ticks this box; Leviathan never accepts it for them.
+  - key: eula
+    label: I accept the Minecraft EULA
+    help: https://aka.ms/MinecraftEULA
+    type: BOOL
+    required: true
+    accept: true
+    env: EULA
   - key: type
     label: Server type
     help: Mods need Fabric, Forge or NeoForge

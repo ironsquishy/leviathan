@@ -58,6 +58,7 @@ type ComplexityRoot struct {
 	}
 
 	GameSetting struct {
+		Accept   func(childComplexity int) int
 		Default  func(childComplexity int) int
 		Help     func(childComplexity int) int
 		Key      func(childComplexity int) int
@@ -257,6 +258,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.GameServer.Status(childComplexity), true
 
+	case "GameSetting.accept":
+		if e.ComplexityRoot.GameSetting.Accept == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameSetting.Accept(childComplexity), true
 	case "GameSetting.default":
 		if e.ComplexityRoot.GameSetting.Default == nil {
 			break
@@ -763,6 +770,8 @@ func (ec *executionContext) childFields_GameSetting(ctx context.Context, field g
 		return ec.fieldContext_GameSetting_required(ctx, field)
 	case "secret":
 		return ec.fieldContext_GameSetting_secret(ctx, field)
+	case "accept":
+		return ec.fieldContext_GameSetting_accept(ctx, field)
 	case "options":
 		return ec.fieldContext_GameSetting_options(ctx, field)
 	case "min":
@@ -1721,6 +1730,29 @@ func (ec *executionContext) _GameSetting_secret(ctx context.Context, field graph
 	)
 }
 func (ec *executionContext) fieldContext_GameSetting_secret(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _GameSetting_accept(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameSetting_accept(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Accept, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameSetting_accept(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "Boolean")
 }
 
@@ -4265,6 +4297,11 @@ func (ec *executionContext) _GameSetting(ctx context.Context, sel ast.SelectionS
 			}
 		case "secret":
 			out.Values[i] = ec._GameSetting_secret(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "accept":
+			out.Values[i] = ec._GameSetting_accept(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

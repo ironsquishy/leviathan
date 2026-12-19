@@ -1,0 +1,35 @@
+# systemd unit installed by install.sh as /etc/systemd/system/leviathan.service.
+# Logs:     journalctl -u leviathan -f
+# Restart:  sudo systemctl restart leviathan
+[Unit]
+Description=Leviathan game server dashboard
+Documentation=https://github.com/ironsquishy/leviathan
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+User=leviathan
+Group=leviathan
+# Membership in the docker group lets Leviathan manage containers. Note:
+# that is as powerful as root on this machine.
+SupplementaryGroups=docker
+Environment=LEVIATHAN_CONFIG=/etc/leviathan/config.toml
+ExecStart=/usr/local/bin/leviathan serve
+Restart=on-failure
+RestartSec=5s
+
+# Hardening: Leviathan only needs its data folder and the Docker socket.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/leviathan
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

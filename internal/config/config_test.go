@@ -113,3 +113,16 @@ func TestModsDir(t *testing.T) {
 		t.Fatalf("ModsDir() = %q, want %q (absolute, for Docker)", got, want)
 	}
 }
+
+func TestDefaultPath(t *testing.T) {
+	t.Setenv(envConfig, "")
+	os.Unsetenv(envConfig)
+	if got := DefaultPath(); got != "/etc/leviathan/config.toml" {
+		t.Fatalf("DefaultPath() = %q, want the installer's file", got)
+	}
+
+	t.Setenv(envConfig, "/tmp/lev.toml")
+	if got := DefaultPath(); got != "/tmp/lev.toml" {
+		t.Fatalf("DefaultPath() = %q, want $LEVIATHAN_CONFIG", got)
+	}
+}

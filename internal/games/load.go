@@ -162,6 +162,10 @@ func (s Setting) validate() error {
 		return errors.New("env is required")
 	}
 
+	if s.Accept && (s.Type != TypeBool || !s.Required || s.Default != "") {
+		return errors.New("accept needs type BOOL, required: true and no default, so the user ticks it")
+	}
+
 	switch s.Type {
 	case TypeString, TypeBool:
 	case TypeEnum:

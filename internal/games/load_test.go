@@ -21,7 +21,7 @@ func TestBuiltinTemplates(t *testing.T) {
 	}
 
 	mc, _ := Get("minecraft")
-	if mc.Ports[0] != (Port{HostPort: 25565, ContainerPort: 25565, Protocol: "tcp"}) || mc.Env["EULA"] != "TRUE" {
+	if mc.Ports[0] != (Port{HostPort: 25565, ContainerPort: 25565, Protocol: "tcp"}) || mc.Env["EULA"] != "" {
 		t.Errorf("minecraft = %+v", mc)
 	}
 }
@@ -50,6 +50,8 @@ func TestParseErrors(t *testing.T) {
 		{name: "default out of range", yaml: strings.Replace(valid, `default: "5"`, `default: "50"`, 1), wantErr: "between 1 and 10"},
 		{name: "enum without options", yaml: strings.Replace(valid, "type: INT", "type: ENUM", 1), wantErr: "needs options"},
 		{name: "relative volume", yaml: valid + "volumes: [data]\n", wantErr: "absolute"},
+		{name: "accept with a default", yaml: valid + "  - {key: ok, label: OK, type: BOOL, required: true, accept: true, default: \"true\", env: OK}\n", wantErr: "no default"},
+		{name: "accept on a string", yaml: valid + "  - {key: ok, label: OK, type: STRING, required: true, accept: true, env: OK}\n", wantErr: "type BOOL"},
 		{name: "mods path without help", yaml: valid + "mods_path: /mods\n", wantErr: "go together"},
 	}
 	for _, tc := range tests {

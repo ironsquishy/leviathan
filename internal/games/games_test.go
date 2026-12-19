@@ -62,8 +62,10 @@ func TestResolve(t *testing.T) {
 		want    map[string]string // checked keys only
 		wantErr bool
 	}{
-		{name: "defaults", tmpl: mc, want: map[string]string{"difficulty": "normal", "max_players": "10", "version": "LATEST"}},
-		{name: "override", tmpl: mc, in: map[string]string{"difficulty": "hard", "max_players": "20"}, want: map[string]string{"difficulty": "hard", "max_players": "20"}},
+		{name: "EULA not accepted", tmpl: mc, wantErr: true},
+		{name: "EULA turned down", tmpl: mc, in: map[string]string{"eula": "false"}, wantErr: true},
+		{name: "defaults", tmpl: mc, in: map[string]string{"eula": "true"}, want: map[string]string{"difficulty": "normal", "max_players": "10", "version": "LATEST"}},
+		{name: "override", tmpl: mc, in: map[string]string{"eula": "true", "difficulty": "hard", "max_players": "20"}, want: map[string]string{"difficulty": "hard", "max_players": "20"}},
 		{name: "enum not in options", tmpl: mc, in: map[string]string{"difficulty": "nightmare"}, wantErr: true},
 		{name: "int not a number", tmpl: mc, in: map[string]string{"max_players": "lots"}, wantErr: true},
 		{name: "int out of range", tmpl: mc, in: map[string]string{"max_players": "500"}, wantErr: true},
@@ -105,13 +107,13 @@ func TestResolve(t *testing.T) {
 
 func TestEnvFor(t *testing.T) {
 	mc, _ := Get("minecraft")
-	values, err := mc.Resolve(map[string]string{"difficulty": "hard"})
+	values, err := mc.Resolve(map[string]string{"eula": "true", "difficulty": "hard"})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	want := []string{
-		"DIFFICULTY=hard", "EULA=TRUE", "MAX_PLAYERS=10", "MEMORY=2G",
+		"DIFFICULTY=hard", "EULA=true", "MAX_PLAYERS=10", "MEMORY=2G",
 		"MODE=survival", "MOTD=A Leviathan server", "REMOVE_OLD_MODS=TRUE",
 		"TYPE=VANILLA", "VERSION=LATEST",
 	}

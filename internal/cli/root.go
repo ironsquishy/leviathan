@@ -1,7 +1,10 @@
 // Package cli defines Leviathan's command-line interface using cobra.
 package cli
 
-import "github.com/spf13/cobra"
+import (
+	"github.com/ironsquishy/leviathan/internal/config"
+	"github.com/spf13/cobra"
+)
 
 func newRootCmd() *cobra.Command {
 	cmd := &cobra.Command{
@@ -11,7 +14,9 @@ func newRootCmd() *cobra.Command {
 	}
 
 	// Persistent flags are inherited by every subcommand.
-	cmd.PersistentFlags().String("config", "", "path to a TOML config file")
+	// The default is the installer's file, so on an installed machine
+	// `leviathan user create` finds the same data as the service.
+	cmd.PersistentFlags().String("config", config.DefaultPath(), "path to a TOML config file")
 
 	cmd.AddCommand(newVersionCmd())
 	cmd.AddCommand(newServeCmd())

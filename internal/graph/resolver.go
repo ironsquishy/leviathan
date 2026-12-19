@@ -118,6 +118,7 @@ func toModelGame(t games.Template) *model.Game {
 			Default:  s.Default,
 			Required: s.Required,
 			Secret:   s.Secret,
+			Accept:   s.Accept,
 			Options:  s.Options,
 		}
 		if gs.Options == nil {

@@ -19,7 +19,7 @@ func newModsTest(t *testing.T) (*Servers, *createDocker, string) {
 	root := t.TempDir()
 	svc.WithModsRoot(root)
 
-	if _, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft"}); err != nil {
+	if _, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.Create(loggedIn(), CreateInput{Name: "pz", Game: "zomboid", Settings: map[string]string{"admin_password": "changeme1"}}); err != nil {

@@ -42,8 +42,8 @@ func TestDelete(t *testing.T) {
 		deleteData  bool
 		wantVolumes []string
 	}{
-		{name: "keep data", game: "minecraft"},
-		{name: "delete data", game: "minecraft", deleteData: true, wantVolumes: []string{"leviathan-srv-0"}},
+		{name: "keep data", game: "minecraft", settings: acceptEULA()},
+		{name: "delete data", game: "minecraft", settings: acceptEULA(), deleteData: true, wantVolumes: []string{"leviathan-srv-0"}},
 		{name: "delete data, two volumes", game: "zomboid", settings: map[string]string{"admin_password": "changeme1"}, deleteData: true, wantVolumes: []string{"leviathan-srv-0", "leviathan-srv-1"}},
 	}
 
@@ -74,7 +74,7 @@ func TestDelete(t *testing.T) {
 
 func TestDeleteErrors(t *testing.T) {
 	svc, d, st := newCreateTest(t)
-	srv, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft"})
+	srv, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}

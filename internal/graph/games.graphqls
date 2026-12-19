@@ -41,6 +41,8 @@ type GameSetting {
   default: String!
   required: Boolean!
   secret: Boolean!
+  "A BOOL the user must turn on, such as agreeing to a EULA. Show a checkbox."
+  accept: Boolean!
   "Allowed values when type is ENUM."
   options: [String!]!
   "Range when type is INT."

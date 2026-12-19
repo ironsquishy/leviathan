@@ -42,6 +42,7 @@ type Setting struct {
 	Min      int         `yaml:"min"`      // range for INT
 	Max      int         `yaml:"max"`
 	MinLen   int         `yaml:"min_len"` // minimum length for STRING
+	Accept   bool        `yaml:"accept"`  // BOOL that must be "true", e.g. agreeing to a EULA
 	Env      string      `yaml:"env"`     // environment variable the image reads
 }
 
@@ -200,6 +201,9 @@ func (s Setting) check(v string) error {
 	case TypeBool:
 		if v != "true" && v != "false" {
 			return bad("must be true or false")
+		}
+		if s.Accept && v != "true" {
+			return bad("must be accepted")
 		}
 	case TypeEnum:
 		if !slices.Contains(s.Options, v) {

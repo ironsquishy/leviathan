@@ -13,7 +13,7 @@ func TestSync(t *testing.T) {
 	svc, d, st := newCreateTest(t)
 	ctx := context.Background()
 
-	mc, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft"})
+	mc, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestSync(t *testing.T) {
 
 func TestSyncDockerDown(t *testing.T) {
 	svc, d, _ := newCreateTest(t)
-	if _, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft"}); err != nil {
+	if _, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()}); err != nil {
 		t.Fatal(err)
 	}
 

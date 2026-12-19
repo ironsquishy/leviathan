@@ -209,3 +209,29 @@ func TestReplaceContainer(t *testing.T) {
 		t.Fatalf("unknown id: err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestMinecraftEULAMigration(t *testing.T) {
+	s, _ := openTestStore(t)
+	ctx := context.Background()
+
+	// Servers saved before migration 0006 have no eula setting.
+	mc, _ := s.CreateServer(ctx, Server{Name: "mc", Game: "minecraft", Settings: map[string]string{"difficulty": "hard"}})
+	vh, _ := s.CreateServer(ctx, Server{Name: "vh", Game: "valheim", Settings: map[string]string{"world_name": "Midgard"}})
+
+	query, err := migrationFS.ReadFile("migrations/0006_minecraft_eula.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.ExecContext(ctx, string(query)); err != nil {
+		t.Fatalf("migration: %v", err)
+	}
+
+	got, _ := s.GetServer(ctx, mc)
+	if got.Settings["eula"] != "true" || got.Settings["difficulty"] != "hard" {
+		t.Errorf("minecraft settings = %v, want eula added and the rest kept", got.Settings)
+	}
+	other, _ := s.GetServer(ctx, vh)
+	if _, ok := other.Settings["eula"]; ok {
+		t.Errorf("valheim got an eula setting: %v", other.Settings)
+	}
+}
