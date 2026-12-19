@@ -21,6 +21,8 @@ func newRootCmd() *cobra.Command {
 	cmd.AddCommand(newVersionCmd())
 	cmd.AddCommand(newServeCmd())
 	cmd.AddCommand(newUserCmd())
+	cmd.AddCommand(newUpdateCmd(realSystem(), githubReleases()))
+	cmd.AddCommand(newUninstallCmd(realSystem(), purgeDocker))
 
 	return cmd
 }

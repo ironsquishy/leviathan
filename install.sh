@@ -107,6 +107,8 @@ Next steps:
   2. Make it reachable over HTTPS, for example with Caddy:
        caddy reverse-proxy --from games.example.com --to 127.0.0.1:8080
 
-  Status:  systemctl status leviathan
-  Logs:    journalctl -u leviathan -f
+  Status:     systemctl status leviathan
+  Logs:       journalctl -u leviathan -f
+  Update:     sudo leviathan update
+  Uninstall:  sudo leviathan uninstall
 DONE
