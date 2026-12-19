@@ -1,0 +1,27 @@
+# Try Leviathan locally:
+#   docker compose up --build
+#   docker compose exec leviathan leviathan user create admin
+#   open http://localhost:8080/graphql
+#
+# Leviathan creates game containers through this machine's Docker, so the
+# game servers run next to it, not inside it.
+services:
+  leviathan:
+    build: .
+    container_name: leviathan-app
+    # --dev: login cookies work over plain http://localhost, and the
+    # GraphQL playground is on. Local testing only.
+    command: ["serve", "--dev"]
+    ports:
+      - "8080:8080"
+    environment:
+      # Mods folders are mounted into game containers by the host's Docker,
+      # which needs host paths. So the data folder has the same path inside
+      # this container as on the host.
+      LEVIATHAN_DATA_DIR: ${PWD}/data
+    volumes:
+      - ${PWD}/data:${PWD}/data
+      # Lets Leviathan control Docker. This is as powerful as root on this
+      # machine, so only do it on a machine you trust.
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
