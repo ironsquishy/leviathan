@@ -1,4 +1,244 @@
-# leviathan
+# Leviathan
+
+A self-hosted dashboard for running game servers with friends. Leviathan
+runs on a Linux machine, starts each game server in its own Docker
+container, and lets the people you invite start, stop, configure and mod
+them, each with only the permissions you give them.
+
+> **Status:** the server and its GraphQL API are done; the web dashboard is
+> being built next. Until then you use Leviathan through the GraphQL
+> playground or `curl`.
+
+## Features
+
+- **Games:** Minecraft (Java), Valheim and Project Zomboid built in. Add
+  more with a YAML file, no rebuild needed.
+- **One container per server:** saves live in Docker volumes and survive
+  updates, setting changes and restarts.
+- **Settings:** each game's settings are typed (text, number, yes/no, list),
+  checked, and applied by recreating the container.
+- **Live console:** stream logs and send commands (Minecraft via RCON).
+- **Mods:** upload and delete mod files per server (Minecraft, Valheim).
+- **Roles:** five roles, from Admiral (owner) to Visitor.
+- **Secure login:** bcrypt passwords, HttpOnly session cookies, rate limiting.
+- **One-line install:** a single static binary plus a systemd service.
+
+## Install
+
+You need a Linux machine (amd64 or arm64) with systemd and
+[Docker](https://docs.docker.com/engine/install/).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ironsquishy/leviathan/main/install.sh | sudo sh
+```
+
+The script downloads the latest release, checks its SHA-256 checksum,
+creates a `leviathan` system user, writes `/etc/leviathan/config.toml` and
+starts the `leviathan` service. Run it again to upgrade; your config and
+data are kept. To install a specific version:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ironsquishy/leviathan/main/install.sh | sudo LEVIATHAN_VERSION=v0.1.0 sh
+```
+
+### Create the first account
+
+The first account becomes the **Admiral** (owner):
+
+```bash
+sudo -u leviathan leviathan user create alice
+```
+
+### Make it reachable over HTTPS
+
+Leviathan listens on `127.0.0.1:8080` only, and logins require HTTPS. Put a
+reverse proxy in front. [Caddy](https://caddyserver.com) gets a certificate
+automatically:
+
+```bash
+caddy reverse-proxy --from games.example.com --to 127.0.0.1:8080
+```
+
+Point the domain's DNS at the machine and open ports 80 and 443, plus each
+game's port (for example 25565/tcp for Minecraft).
+
+### Manage the service
+
+```bash
+systemctl status leviathan
+journalctl -u leviathan -f
+sudo systemctl restart leviathan
+```
+
+## Try it locally with Docker
+
+No install needed, just Docker. This runs Leviathan in a container that
+controls your machine's Docker, so game servers start next to it.
+
+```bash
+git clone https://github.com/ironsquishy/leviathan.git
+cd leviathan
+docker compose up --build -d
+docker compose exec leviathan leviathan user create admin
+```
+
+Then open <http://localhost:8080/graphql> for the playground (see
+[Using the API](#using-the-api)). Data is kept in `./data`.
+
+```bash
+docker compose logs -f     # Leviathan's logs
+docker compose down        # stop Leviathan (game servers keep running)
+```
+
+Notes:
+
+- The compose file runs `serve --dev`, so it's for local testing only.
+- Mounting the Docker socket gives the container root-level control of
+  your machine.
+- Run `docker compose` from the repo folder: `./data` must have the same
+  path inside and outside the container, so mods folders mount correctly.
+
+## Accounts and roles
+
+```bash
+leviathan user create bob                  # prompts for a password; role VISITOR
+leviathan user create carol --role CREW
+leviathan user role bob OPERATOR
+leviathan user role carol ADMIRAL          # hands ownership to carol
+```
+
+On an installed machine, prefix these with `sudo -u leviathan`.
+
+| Permission | Admiral | Captain | Operator | Crew | Visitor |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| View servers and logs | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Start and stop | ✓ | ✓ | ✓ | ✓ | |
+| Console commands | ✓ | ✓ | ✓ | | |
+| Change settings | ✓ | ✓ | | | |
+| Upload and delete mods | ✓ | ✓ | | | |
+| View users | ✓ | ✓ | ✓ | | |
+| Change user roles | ✓ | ✓ | | | |
+| Create and delete servers | ✓ | | | | |
+
+There is exactly one Admiral. Ownership moves only with
+`leviathan user role <name> ADMIRAL`.
+
+## Using the API
+
+Leviathan's API is GraphQL at `/graphql`. With `serve --dev` (and the
+Docker setup above) a playground runs at the same address in the browser:
+log in first with `POST /api/login`, then try:
+
+```graphql
+# What can I host?
+{ games { key name hasConsole hasMods settings { key label type default options } } }
+
+# Create a Minecraft server (Admiral only). The EULA must be accepted.
+mutation {
+  createServer(input: {
+    name: "survival"
+    game: "minecraft"
+    settings: [{ key: "eula", value: "true" }, { key: "difficulty", value: "hard" }]
+  }) { id name status }
+}
+
+# Start it, and check on everything
+mutation { startServer(id: "1") { status } }
+{ servers { id name game status ports { hostPort protocol } } }
+
+# Change a setting (the container is recreated, saves are kept)
+mutation { updateServerSettings(id: "1", settings: [{ key: "max_players", value: "20" }]) { status } }
+
+# Console
+mutation { sendCommand(id: "1", command: "list") }
+subscription { serverLogs(id: "1", tail: 50) }
+```
+
+With `curl`:
+
+```bash
+curl -c cookies -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"your password"}' http://localhost:8080/api/login
+
+curl -b cookies -H 'Content-Type: application/json' \
+  -d '{"query":"{ servers { id name status } }"}' http://localhost:8080/graphql
+```
+
+### Mods
+
+```bash
+# Upload (Admiral or Captain). The game loads it at the next start.
+curl -b cookies -F file=@sodium.jar http://localhost:8080/api/servers/1/mods
+```
+
+List and delete with GraphQL: `{ mods(serverId: "1") { name size } }` and
+`mutation { deleteMod(serverId: "1", name: "sodium.jar") }`. Minecraft needs
+Server type set to Fabric, Forge or NeoForge; Valheim needs BepInEx turned on.
+
+## Configuration
+
+Settings come from defaults, then the config file, then environment
+variables, then flags (each overrides the one before).
+
+| Setting | Config file | Environment | Default |
+| --- | --- | --- | --- |
+| Listen address | `addr` | `LEVIATHAN_ADDR` | `:8080` (installer: `127.0.0.1:8080`) |
+| Data folder | `data_dir` | `LEVIATHAN_DATA_DIR` | `./data` (installer: `/var/lib/leviathan`) |
+| Config file | | `LEVIATHAN_CONFIG` | `/etc/leviathan/config.toml` |
+
+```toml
+# /etc/leviathan/config.toml
+addr = "127.0.0.1:8080"
+data_dir = "/var/lib/leviathan"
+```
+
+Inside the data folder: `leviathan.db` (accounts, servers, settings),
+`mods/<server>/` (mod files) and `games/` (extra game templates).
+
+## Adding a game
+
+Drop a YAML file in `<data folder>/games/` and restart Leviathan. It's
+checked at startup; a mistake stops startup with the file name and line.
+The built-in templates in
+[`internal/games/templates/`](internal/games/templates) are full examples.
+
+```yaml
+key: terraria                      # 1-32 lowercase letters, digits, dashes
+name: Terraria
+image: example/terraria-server     # any Docker image
+ports:
+  - {host_port: 7777, container_port: 7777, protocol: tcp}
+volumes: [/data]                   # folders that hold saves
+settings:
+  - key: world
+    label: World name
+    type: STRING                   # STRING, INT, BOOL or ENUM
+    default: Leviathan
+    env: WORLD                     # environment variable the image reads
+```
+
+## Development
+
+You need Go 1.27 and Docker.
+
+```bash
+make run ARGS="serve --dev"   # run from source
+make check                    # vet, test, build
+make build-linux              # cross-compile for Linux servers
+go generate ./...             # after editing a .graphqls schema
+```
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org)
+(`feat:`, `fix:`, `docs:` and so on).
+
+### Releases
+
+Push a version tag and GitHub Actions builds the Linux binaries with
+GoReleaser and publishes them as a GitHub release:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
 
 ## License
 
