@@ -24,6 +24,9 @@ const dbFileName = "leviathan.db"
 // modsDirName is the folder inside DataDir that holds mod files.
 const modsDirName = "mods"
 
+// gamesDirName is the folder inside DataDir for extra game templates.
+const gamesDirName = "games"
+
 // dataDirPerm lets the owner read/write/enter the folder, lets the group
 // read and enter it, and gives everyone else no access.
 const dataDirPerm os.FileMode = 0o750
@@ -116,6 +119,12 @@ func (c Config) EnsureDataDir() error {
 // mods folder. It's absolute because Docker mounts it into containers.
 func (c Config) ModsDir() (string, error) {
 	return filepath.Abs(filepath.Join(c.DataDir, modsDirName))
+}
+
+// GamesDir returns the folder Leviathan reads extra game templates
+// (*.yaml) from at startup.
+func (c Config) GamesDir() string {
+	return filepath.Join(c.DataDir, gamesDirName)
 }
 
 // DBPath returns the full path to the SQLite database file.

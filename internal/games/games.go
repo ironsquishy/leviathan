@@ -1,6 +1,9 @@
-// Package games holds the built-in game templates: which Docker image
-// runs each game, the ports and folders it needs, and the settings a user
-// may change. Each setting is typed, so the UI can build a form from it.
+// Package games holds the game templates: which Docker image runs each
+// game, the ports and folders it needs, and the settings a user may
+// change. Each setting is typed, so the UI can build a form from it.
+//
+// Templates are YAML files. The built-in ones in templates/ are compiled
+// into the binary; more can be added from a folder at startup (LoadDir).
 package games
 
 import (
@@ -28,45 +31,46 @@ const maxStringLen = 256
 // Setting is one value a user can change. Values are always stored as
 // strings, because they end up as environment variables.
 type Setting struct {
-	Key      string // stable id, e.g. "max_players"
-	Label    string // shown in the UI
-	Help     string // one line of help text
-	Type     SettingType
-	Default  string   // "" with Required means the user must give a value
-	Required bool     // an empty value is not allowed
-	Secret   bool     // hidden when settings are read back, e.g. a password
-	Options  []string // allowed values for TypeEnum
-	Min, Max int      // range for TypeInt
-	MinLen   int      // minimum length for TypeString
-	Env      string   // environment variable the image reads
+	Key      string      `yaml:"key"`      // stable id, e.g. "max_players"
+	Label    string      `yaml:"label"`    // shown in the UI
+	Help     string      `yaml:"help"`     // one line of help text
+	Type     SettingType `yaml:"type"`     // STRING, INT, BOOL or ENUM
+	Default  string      `yaml:"default"`  // "" with Required means the user must give a value
+	Required bool        `yaml:"required"` // an empty value is not allowed
+	Secret   bool        `yaml:"secret"`   // hidden when settings are read back, e.g. a password
+	Options  []string    `yaml:"options"`  // allowed values for ENUM
+	Min      int         `yaml:"min"`      // range for INT
+	Max      int         `yaml:"max"`
+	MinLen   int         `yaml:"min_len"` // minimum length for STRING
+	Env      string      `yaml:"env"`     // environment variable the image reads
 }
 
 // Port is a port the game listens on. HostPort is the default port on
 // the machine; ContainerPort is the port inside the container.
 type Port struct {
-	HostPort      int
-	ContainerPort int
-	Protocol      string // "tcp" or "udp"
+	HostPort      int    `yaml:"host_port"`
+	ContainerPort int    `yaml:"container_port"`
+	Protocol      string `yaml:"protocol"` // "tcp" or "udp"
 }
 
 // Template describes how to run one game.
 type Template struct {
-	Key      string
-	Name     string
-	Image    string
-	Ports    []Port
-	Volumes  []string          // folders inside the container that hold saves and config
-	Env      map[string]string // fixed environment, not user-editable
-	Settings []Setting
+	Key      string            `yaml:"key"`
+	Name     string            `yaml:"name"`
+	Image    string            `yaml:"image"`
+	Ports    []Port            `yaml:"ports"`
+	Volumes  []string          `yaml:"volumes"` // folders inside the container that hold saves and config
+	Env      map[string]string `yaml:"env"`     // fixed environment, not user-editable
+	Settings []Setting         `yaml:"settings"`
 	// Console is the command that runs one console command inside the
 	// container; the user's text is added as the last argument. Empty
 	// means the game has no console commands, only logs.
-	Console []string
+	Console []string `yaml:"console"`
 	// ModsPath is the folder inside the container where uploaded mod files
 	// go. Empty means the game has no mods manager.
-	ModsPath string
+	ModsPath string `yaml:"mods_path"`
 	// ModsHelp tells users which files belong there.
-	ModsHelp string
+	ModsHelp string `yaml:"mods_help"`
 }
 
 var (

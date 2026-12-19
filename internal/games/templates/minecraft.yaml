@@ -1,0 +1,61 @@
+# Image settings: https://docker-minecraft-server.readthedocs.io
+key: minecraft
+name: Minecraft (Java)
+image: itzg/minecraft-server
+ports:
+  - {host_port: 25565, container_port: 25565, protocol: tcp}
+volumes: [/data]
+env:
+  EULA: "TRUE"            # accepts Mojang's EULA, required to start
+  REMOVE_OLD_MODS: "TRUE" # clear old mod jars at start, so deleted mods stay deleted
+console: [rcon-cli]       # built into the image, talks to the server over RCON
+# The image copies /mods into /data/mods at every start.
+mods_path: /mods
+mods_help: Mod .jar files. Set Server type to the loader they're built for (Fabric, Forge or NeoForge), then restart.
+settings:
+  - key: type
+    label: Server type
+    help: Mods need Fabric, Forge or NeoForge
+    type: ENUM
+    default: VANILLA
+    options: [VANILLA, FABRIC, FORGE, NEOFORGE]
+    env: TYPE
+  - key: version
+    label: Version
+    help: Minecraft version, or LATEST
+    type: STRING
+    default: LATEST
+    required: true
+    env: VERSION
+  - key: difficulty
+    label: Difficulty
+    type: ENUM
+    default: normal
+    options: [peaceful, easy, normal, hard]
+    env: DIFFICULTY
+  - key: mode
+    label: Game mode
+    type: ENUM
+    default: survival
+    options: [survival, creative, adventure, spectator]
+    env: MODE
+  - key: max_players
+    label: Max players
+    type: INT
+    default: "10"
+    min: 1
+    max: 100
+    env: MAX_PLAYERS
+  - key: motd
+    label: Message of the day
+    help: Shown in the server list
+    type: STRING
+    default: A Leviathan server
+    env: MOTD
+  - key: memory
+    label: Memory
+    help: RAM for the server
+    type: ENUM
+    default: 2G
+    options: [1G, 2G, 4G, 6G, 8G]
+    env: MEMORY

@@ -1,0 +1,45 @@
+# Image settings: https://github.com/community-valheim-tools/valheim-server-docker
+key: valheim
+name: Valheim
+image: ghcr.io/community-valheim-tools/valheim-server
+ports:
+  - {host_port: 2456, container_port: 2456, protocol: udp}
+  - {host_port: 2457, container_port: 2457, protocol: udp}
+volumes: [/config, /opt/valheim]
+# Inside the /config volume; the image loads plugins from here when
+# BepInEx is on.
+mods_path: /config/bepinex/plugins
+mods_help: BepInEx plugin .dll files. Turn on BepInEx in settings, then restart.
+settings:
+  - key: server_name
+    label: Server name
+    help: Shown in the server browser
+    type: STRING
+    default: Leviathan Valheim
+    required: true
+    env: SERVER_NAME
+  - key: world_name
+    label: World name
+    type: STRING
+    default: Dedicated
+    required: true
+    env: WORLD_NAME
+  - key: password
+    label: Password
+    help: Players need it to join
+    type: STRING
+    required: true
+    secret: true
+    min_len: 5
+    env: SERVER_PASS
+  - key: public
+    label: List publicly
+    type: BOOL
+    default: "false"
+    env: SERVER_PUBLIC
+  - key: bepinex
+    label: BepInEx mods
+    help: Load the plugins in the mods folder
+    type: BOOL
+    default: "false"
+    env: BEPINEX

@@ -8,11 +8,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/ironsquishy/leviathan/internal/config"
 	"github.com/ironsquishy/leviathan/internal/docker"
+	"github.com/ironsquishy/leviathan/internal/games"
 	"github.com/ironsquishy/leviathan/internal/graph"
 	"github.com/ironsquishy/leviathan/internal/server"
 	"github.com/ironsquishy/leviathan/internal/service"
@@ -59,6 +61,16 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 
 	if err := cfg.EnsureDataDir(); err != nil {
 		return fmt.Errorf("create data dir: %w", err)
+	}
+
+	// Games added as YAML files, on top of the built-in ones. Before the
+	// store and Docker, so a broken file stops startup with a clear error.
+	extra, err := games.LoadDir(cfg.GamesDir())
+	if err != nil {
+		return fmt.Errorf("load game templates from %s: %w", cfg.GamesDir(), err)
+	}
+	if len(extra) > 0 {
+		fmt.Fprintf(log, "loaded extra games: %s\n", strings.Join(extra, ", "))
 	}
 
 	db, err := store.Open(ctx, cfg.DBPath())

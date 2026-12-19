@@ -1,0 +1,46 @@
+# Image settings: https://hub.docker.com/r/danixu86/project-zomboid-dedicated-server
+key: zomboid
+name: Project Zomboid
+image: danixu86/project-zomboid-dedicated-server
+ports:
+  - {host_port: 16261, container_port: 16261, protocol: udp}
+  - {host_port: 16262, container_port: 16262, protocol: udp}
+# Saves and settings, then Workshop mods (so they aren't downloaded again
+# after the container is recreated).
+volumes:
+  - /home/steam/Zomboid
+  - /home/steam/pz-dedicated/steamapps/workshop
+settings:
+  - key: display_name
+    label: Server name
+    help: Shown in the server browser
+    type: STRING
+    default: Leviathan Zomboid
+    required: true
+    env: DISPLAYNAME
+  - key: admin_password
+    label: Admin password
+    help: For the in-game admin account
+    type: STRING
+    required: true
+    secret: true
+    min_len: 8
+    env: ADMINPASSWORD
+  - key: password
+    label: Join password
+    help: Leave empty for no password
+    type: STRING
+    secret: true
+    env: PASSWORD
+  - key: public
+    label: List publicly
+    type: BOOL
+    default: "false"
+    env: PUBLIC
+  - key: memory
+    label: Memory
+    help: RAM for the server
+    type: ENUM
+    default: 4096m
+    options: [2048m, 4096m, 6144m, 8192m]
+    env: MEMORY
