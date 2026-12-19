@@ -70,6 +70,29 @@ journalctl -u leviathan -f
 sudo systemctl restart leviathan
 ```
 
+### Update
+
+```bash
+leviathan update --check      # is there a newer release?
+sudo leviathan update         # download, verify, replace, restart
+sudo leviathan update --version v0.1.0   # a specific release (also downgrades)
+```
+
+Config, accounts and game servers are kept. Running `install.sh` again
+does the same.
+
+### Uninstall
+
+```bash
+sudo leviathan uninstall            # remove the program and service, keep data
+sudo leviathan uninstall --purge    # also delete every game server, save, mod,
+                                    # account and the config
+```
+
+It lists what it will remove and asks you to type `yes` first (skip with
+`--yes`). With `--purge`, game servers are removed from Docker before any
+files, so if Docker is down nothing is deleted and you can retry.
+
 ## Try it locally with Docker
 
 No install needed, just Docker. This runs Leviathan in a container that
