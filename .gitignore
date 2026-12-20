@@ -30,3 +30,5 @@ node_modules/
 # Local dev data dir
 /data/
 docs/PROGRESS.md
+docs/BACKEND_PROGRESS.md
+docs/FRONTEND_PROGRESS.md

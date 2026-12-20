@@ -94,12 +94,19 @@ type containers interface {
 type Servers struct {
 	store    serverStore
 	docker   containers
+	audit    recorder
 	modsRoot string // host folder holding one mods folder per server
 }
 
 // NewServers returns a Servers service backed by s and d.
 func NewServers(s serverStore, d containers) *Servers {
-	return &Servers{store: s, docker: d}
+	return &Servers{store: s, docker: d, audit: nopRecorder{}}
+}
+
+// WithAudit records every change to a server in r.
+func (s *Servers) WithAudit(r recorder) *Servers {
+	s.audit = r
+	return s
 }
 
 // WithModsRoot turns on the mods manager, keeping each server's mod files
@@ -132,18 +139,19 @@ func (s *Servers) List(ctx context.Context) ([]Server, error) {
 
 // Start starts a server's container and returns the server's new state.
 func (s *Servers) Start(ctx context.Context, id int64) (Server, error) {
-	return s.act(ctx, id, s.docker.StartContainer)
+	return s.act(ctx, id, ActionServerStart, s.docker.StartContainer)
 }
 
 // Stop stops a server's container and returns the server's new state.
 // It can take up to 30 seconds while the game saves and shuts down.
 func (s *Servers) Stop(ctx context.Context, id int64) (Server, error) {
-	return s.act(ctx, id, s.docker.StopContainer)
+	return s.act(ctx, id, ActionServerStop, s.docker.StopContainer)
 }
 
-// act runs one Docker action (start or stop) on server id. Passing the
-// method as a value avoids writing the same checks twice.
-func (s *Servers) act(ctx context.Context, id int64, action func(context.Context, string) error) (Server, error) {
+// act runs one Docker action (start or stop) on server id and records it
+// as what. Passing the method as a value avoids writing the same checks
+// twice.
+func (s *Servers) act(ctx context.Context, id int64, what Action, action func(context.Context, string) error) (Server, error) {
 	if _, err := requirePermission(ctx, PermServerControl); err != nil {
 		return Server{}, err
 	}
@@ -165,6 +173,7 @@ func (s *Servers) act(ctx context.Context, id int64, action func(context.Context
 		}
 		return Server{}, err
 	}
+	s.audit.Record(ctx, Entry{Action: what, Target: r.Name})
 
 	return s.withStatus(ctx, r), nil
 }

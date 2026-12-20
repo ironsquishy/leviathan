@@ -23,6 +23,22 @@ func UserFrom(ctx context.Context) (User, bool) {
 	return u, ok
 }
 
+// ipKey is the context key for the client's IP address.
+type ipKey struct{}
+
+// WithClientIP returns a copy of ctx that carries the IP address the
+// request came from, for the audit log.
+func WithClientIP(ctx context.Context, ip string) context.Context {
+	return context.WithValue(ctx, ipKey{}, ip)
+}
+
+// ClientIPFrom returns the IP stored by WithClientIP, or "" (for example
+// in a CLI command).
+func ClientIPFrom(ctx context.Context) string {
+	ip, _ := ctx.Value(ipKey{}).(string)
+	return ip
+}
+
 // requireUser returns the logged-in user or ErrUnauthenticated.
 func requireUser(ctx context.Context) (User, error) {
 	u, ok := UserFrom(ctx)

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/ironsquishy/leviathan/internal/docker"
@@ -52,6 +54,8 @@ func (s *Servers) UpdateSettings(ctx context.Context, id int64, changes map[stri
 	if err := s.replaceContainer(ctx, r, tmpl, settings); err != nil {
 		return Server{}, fmt.Errorf("update settings of %s: %w", r.Name, err)
 	}
+	// Only the keys: values may be passwords.
+	s.audit.Record(ctx, Entry{Action: ActionServerSettings, Target: r.Name, Detail: "changed " + changedKeys(r.Settings, settings)})
 
 	r, err = s.store.GetServer(ctx, id)
 	if err != nil {
@@ -77,6 +81,24 @@ func merge(tmpl games.Template, current, changes map[string]string) map[string]s
 		out[k] = v
 	}
 	return out
+}
+
+// changedKeys lists the settings whose value differs, sorted, like
+// "difficulty, motd".
+func changedKeys(old, updated map[string]string) string {
+	var keys []string
+	for k, v := range updated {
+		if old[k] != v {
+			keys = append(keys, k)
+		}
+	}
+	for k := range old {
+		if _, ok := updated[k]; !ok {
+			keys = append(keys, k) // removed
+		}
+	}
+	slices.Sort(keys)
+	return strings.Join(keys, ", ")
 }
 
 // replaceContainer swaps r's container for one built from settings and

@@ -59,7 +59,7 @@ func newUserCreateCmd() *cobra.Command {
 				return err
 			}
 
-			u, err := service.NewAuth(db).CreateUser(cmd.Context(), args[0], password, role)
+			u, err := service.NewAuth(db).WithAudit(service.NewAudit(db)).CreateUser(cmd.Context(), args[0], password, role)
 			if errors.Is(err, store.ErrUsernameTaken) {
 				return fmt.Errorf("user %q already exists", args[0])
 			}
@@ -147,6 +147,9 @@ func newUserRoleCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			service.NewAudit(db).Record(cmd.Context(), service.Entry{
+				Action: service.ActionUserRole, Target: u.Username, Detail: u.Role + " → " + string(role),
+			})
 
 			fmt.Fprintf(cmd.OutOrStdout(), "%s is now %s\n", u.Username, role)
 			return nil

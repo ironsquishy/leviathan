@@ -90,6 +90,7 @@ func (s *Servers) Create(ctx context.Context, in CreateInput) (Server, error) {
 	if err != nil {
 		return Server{}, fmt.Errorf("create %s: %w", in.Name, err)
 	}
+	s.audit.Record(ctx, Entry{Action: ActionServerCreate, Target: in.Name, Detail: "game " + tmpl.Key})
 
 	row, err := s.store.GetServer(ctx, id)
 	if err != nil {

@@ -20,7 +20,9 @@ them, each with only the permissions you give them.
 - **Live console:** stream logs and send commands (Minecraft via RCON).
 - **Mods:** upload and delete mod files per server (Minecraft, Valheim).
 - **Roles:** five roles, from Admiral (owner) to Visitor.
-- **Secure login:** bcrypt passwords, HttpOnly session cookies, rate limiting.
+- **Secure login:** Argon2id passwords, HttpOnly session cookies, rate limiting.
+- **Audit log:** every login, server change, console command and role
+  change, with who, when and from which IP. Kept 90 days.
 - **One-line install:** a single static binary plus a systemd service.
 
 ## Install
@@ -141,6 +143,7 @@ On an installed machine, prefix these with `sudo -u leviathan`.
 | Upload and delete mods | ✓ | ✓ | | | |
 | View users | ✓ | ✓ | ✓ | | |
 | Change user roles | ✓ | ✓ | | | |
+| Read the audit log | ✓ | ✓ | | | |
 | Create and delete servers | ✓ | | | | |
 
 There is exactly one Admiral. Ownership moves only with
@@ -197,6 +200,18 @@ curl -b cookies -F file=@sodium.jar http://localhost:8080/api/servers/1/mods
 List and delete with GraphQL: `{ mods(serverId: "1") { name size } }` and
 `mutation { deleteMod(serverId: "1", name: "sodium.jar") }`. Minecraft needs
 Server type set to Fabric, Forge or NeoForge; Valheim needs BepInEx turned on.
+
+### Audit log
+
+```bash
+# The 50 newest events (Admiral or Captain)
+curl -b cookies -H 'Content-Type: application/json' \
+  -d '{"query":"{ auditLog { id at actor action target detail ip } }"}' http://localhost:8080/graphql
+```
+
+Filter with `action: "auth.login_failed"` or `actor: "bob"`, and page with
+`before: "<id of the last event>"`. `auditActions` lists every action name.
+Behind a reverse proxy the IP shown is the proxy's, for now.
 
 ## Configuration
 

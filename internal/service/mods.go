@@ -25,7 +25,7 @@ type ModFile struct {
 
 // Mods lists the files in server id's mods folder.
 func (s *Servers) Mods(ctx context.Context, id int64) ([]ModFile, error) {
-	dir, err := s.modsFolder(ctx, id, PermServerView)
+	dir, _, err := s.modsFolder(ctx, id, PermServerView)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +44,7 @@ func (s *Servers) Mods(ctx context.Context, id int64) ([]ModFile, error) {
 // UploadMod saves r as name in server id's mods folder, replacing a file
 // with the same name. The game picks it up the next time it starts.
 func (s *Servers) UploadMod(ctx context.Context, id int64, name string, r io.Reader) (ModFile, error) {
-	dir, err := s.modsFolder(ctx, id, PermServerMods)
+	dir, server, err := s.modsFolder(ctx, id, PermServerMods)
 	if err != nil {
 		return ModFile{}, err
 	}
@@ -53,41 +53,48 @@ func (s *Servers) UploadMod(ctx context.Context, id int64, name string, r io.Rea
 	if err != nil {
 		return ModFile{}, err
 	}
+	s.audit.Record(ctx, Entry{Action: ActionModUpload, Target: server, Detail: f.Name})
 	return ModFile(f), nil
 }
 
 // DeleteMod removes one file from server id's mods folder.
 func (s *Servers) DeleteMod(ctx context.Context, id int64, name string) error {
-	dir, err := s.modsFolder(ctx, id, PermServerMods)
+	dir, server, err := s.modsFolder(ctx, id, PermServerMods)
 	if err != nil {
 		return err
 	}
-	return dir.Remove(name)
+	if err := dir.Remove(name); err != nil {
+		return err
+	}
+	s.audit.Record(ctx, Entry{Action: ActionModDelete, Target: server, Detail: name})
+	return nil
 }
 
-// modsFolder checks p, then opens the mods folder of server id.
-func (s *Servers) modsFolder(ctx context.Context, id int64, p Permission) (mods.Dir, error) {
+// modsFolder checks p, then opens the mods folder of server id. It also
+// returns the server's name, for the audit log.
+func (s *Servers) modsFolder(ctx context.Context, id int64, p Permission) (mods.Dir, string, error) {
 	if _, err := requirePermission(ctx, p); err != nil {
-		return mods.Dir{}, err
+		return mods.Dir{}, "", err
 	}
 
 	r, err := s.store.GetServer(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
-		return mods.Dir{}, ErrServerNotFound
+		return mods.Dir{}, "", ErrServerNotFound
 	}
 	if err != nil {
-		return mods.Dir{}, err
+		return mods.Dir{}, "", err
 	}
 	tmpl, err := games.Get(r.Game)
 	if err != nil {
-		return mods.Dir{}, err
+		return mods.Dir{}, "", err
 	}
 
 	path := s.modsDir(r.Name, tmpl)
 	if path == "" {
-		return mods.Dir{}, ErrNoMods
+		return mods.Dir{}, "", ErrNoMods
 	}
-	return mods.Open(path)
+	dir, err := mods.Open(path)
+	return dir, r.Name, err
 }
 
 // modsDir is where server name keeps its mod files on the host, or "" if

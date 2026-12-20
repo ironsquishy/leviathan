@@ -80,6 +80,10 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 
 	defer db.Close()
 
+	// The audit log, and a daily clean-up of entries past AuditRetention.
+	audit := service.NewAudit(db)
+	go pruneAuditLog(ctx, audit, log)
+
 	// Clear out sessions that expired while the server was down.
 	if n, err := db.DeleteExpiredSessions(ctx, time.Now()); err != nil {
 		return err
@@ -106,7 +110,7 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 	if err != nil {
 		return err
 	}
-	servers := service.NewServers(db, dk).WithModsRoot(modsDir)
+	servers := service.NewServers(db, dk).WithModsRoot(modsDir).WithAudit(audit)
 	if dockerErr == nil {
 		go syncDocker(ctx, servers, log)
 	}
@@ -114,11 +118,12 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 	deps := server.Deps{
 		DB:     db,
 		Docker: dk,
-		Auth:   service.NewAuth(db),
+		Auth:   service.NewAuth(db).WithAudit(audit),
 		Mods:   servers,
 		GraphQL: graph.NewHandler(&graph.Resolver{
-			Users:   service.NewUsers(db),
+			Users:   service.NewUsers(db).WithAudit(audit),
 			Servers: servers,
+			Audit:   audit,
 		}, graph.Options{Dev: dev}),
 		// Browsers only send Secure cookies over HTTPS, so plain-http dev
 		// logins need this off. In production, put Leviathan behind HTTPS.
@@ -157,6 +162,27 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// pruneAuditLog deletes old audit entries now and then once a day, until
+// ctx ends.
+func pruneAuditLog(ctx context.Context, audit *service.Audit, log io.Writer) {
+	ticker := time.NewTicker(24 * time.Hour)
+	defer ticker.Stop()
+
+	for {
+		if n, err := audit.Prune(ctx); err != nil {
+			fmt.Fprintf(log, "warning: audit log clean-up failed: %v\n", err)
+		} else if n > 0 {
+			fmt.Fprintf(log, "removed %d audit entries older than %d days\n", n, int(service.AuditRetention.Hours()/24))
+		}
+
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }
 
 // syncDocker recreates missing containers and reports stray ones. It runs

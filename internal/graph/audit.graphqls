@@ -1,0 +1,26 @@
+extend type Query {
+  """
+  Recent dashboard activity, newest first. Needs audit.view (Admiral and
+  Captain). For the next page, pass the id of the last event as before.
+  """
+  auditLog(limit: Int = 50, before: ID, action: String, actor: String): [AuditEvent!]!
+
+  "Every action name the audit log uses, for a filter list."
+  auditActions: [String!]!
+}
+
+type AuditEvent {
+  id: ID!
+  "When it happened, RFC 3339 in UTC."
+  at: String!
+  "Who did it: a username, or cli for commands run on the machine."
+  actor: String!
+  "What was done, e.g. server.start or auth.login_failed."
+  action: String!
+  "What it was done to, e.g. a server or user name. Empty when nothing."
+  target: String!
+  "Extra facts, e.g. the console command or VISITOR → CREW."
+  detail: String!
+  "The IP address the request came from. Empty for cli."
+  ip: String!
+}

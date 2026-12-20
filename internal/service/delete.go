@@ -60,5 +60,14 @@ func (s *Servers) Delete(ctx context.Context, id int64, deleteData bool) error {
 
 	// Last, so a failure above leaves the server listed (as MISSING) and
 	// the delete can be retried. Its ports go too (ON DELETE CASCADE).
-	return s.store.DeleteServer(ctx, id)
+	if err := s.store.DeleteServer(ctx, id); err != nil {
+		return err
+	}
+
+	detail := "saves kept"
+	if deleteData {
+		detail = "saves and mods deleted"
+	}
+	s.audit.Record(ctx, Entry{Action: ActionServerDelete, Target: r.Name, Detail: detail})
+	return nil
 }

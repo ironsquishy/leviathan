@@ -38,10 +38,16 @@ type serverService interface {
 	SendCommand(ctx context.Context, id int64, command string) (string, error)
 }
 
+// auditService is what the resolvers need from the audit log.
+type auditService interface {
+	List(ctx context.Context, f service.AuditFilter) ([]service.AuditEvent, error)
+}
+
 // Resolver holds the dependencies every resolver can use.
 type Resolver struct {
 	Users   userService
 	Servers serverService
+	Audit   auditService
 }
 
 // errInvalidID is returned for an ID that isn't a positive number.

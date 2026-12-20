@@ -28,11 +28,18 @@ type userStore interface {
 // Users is the user-management service.
 type Users struct {
 	store userStore
+	audit recorder
 }
 
 // NewUsers returns a Users service backed by s.
 func NewUsers(s userStore) *Users {
-	return &Users{store: s}
+	return &Users{store: s, audit: nopRecorder{}}
+}
+
+// WithAudit records role changes in r.
+func (u *Users) WithAudit(r recorder) *Users {
+	u.audit = r
+	return u
 }
 
 // List returns every user, oldest first.
@@ -78,6 +85,7 @@ func (u *Users) SetRole(ctx context.Context, id int64, role Role) (User, error) 
 	if err := u.store.SetUserRole(ctx, id, string(role)); err != nil {
 		return User{}, err
 	}
+	u.audit.Record(ctx, Entry{Action: ActionUserRole, Target: target.Username, Detail: target.Role + " → " + string(role)})
 
 	target.Role = string(role)
 	return toUser(target), nil

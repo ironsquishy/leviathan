@@ -42,12 +42,19 @@ type authStore interface {
 // Auth handles accounts, logging in and out, and checking sessions.
 type Auth struct {
 	store authStore
+	audit recorder
 	now   func() time.Time
 }
 
 // NewAuth returns an Auth service backed by s.
 func NewAuth(s authStore) *Auth {
-	return &Auth{store: s, now: time.Now}
+	return &Auth{store: s, audit: nopRecorder{}, now: time.Now}
+}
+
+// WithAudit records logins, logouts and new accounts in r.
+func (a *Auth) WithAudit(r recorder) *Auth {
+	a.audit = r
+	return a
 }
 
 // dummyHash is checked when a username doesn't exist, so a missing user
@@ -78,6 +85,7 @@ func (a *Auth) CreateUser(ctx context.Context, username, password string, role R
 	if err != nil {
 		return User{}, err // store.ErrUsernameTaken passes through for errors.Is
 	}
+	a.audit.Record(ctx, Entry{Action: ActionUserCreate, Target: username, Detail: "role " + string(role)})
 
 	return User{ID: id, Username: username, Role: role, CreatedAt: a.now().UTC()}, nil
 }
@@ -88,6 +96,7 @@ func (a *Auth) Login(ctx context.Context, username, password string) (string, Us
 	su, hash, err := a.store.UserCredentials(ctx, username)
 	if errors.Is(err, store.ErrNotFound) {
 		_ = auth.VerifyPassword(password, dummyHash)
+		a.audit.Record(ctx, Entry{Action: ActionLoginFailed, Actor: shorten(username), Detail: "unknown username"})
 		return "", User{}, ErrInvalidCredentials
 	}
 	if err != nil {
@@ -96,6 +105,7 @@ func (a *Auth) Login(ctx context.Context, username, password string) (string, Us
 
 	if err := auth.VerifyPassword(password, hash); err != nil {
 		if errors.Is(err, auth.ErrMismatch) {
+			a.audit.Record(ctx, Entry{Action: ActionLoginFailed, Actor: su.Username, ActorID: su.ID, Detail: "wrong passphrase"})
 			return "", User{}, ErrInvalidCredentials
 		}
 
@@ -113,6 +123,7 @@ func (a *Auth) Login(ctx context.Context, username, password string) (string, Us
 	if err := a.store.CreateSession(ctx, auth.HashToken(token), su.ID, now, now.Add(SessionTTL)); err != nil {
 		return "", User{}, err
 	}
+	a.audit.Record(ctx, Entry{Action: ActionLogin, Actor: su.Username, ActorID: su.ID})
 
 	return token, toUser(su), nil
 }
@@ -132,7 +143,21 @@ func (a *Auth) Authenticate(ctx context.Context, token string) (User, error) {
 
 // Logout ends the session for token.
 func (a *Auth) Logout(ctx context.Context, token string) error {
-	return a.store.DeleteSession(ctx, auth.HashToken(token))
+	if err := a.store.DeleteSession(ctx, auth.HashToken(token)); err != nil {
+		return err
+	}
+	a.audit.Record(ctx, Entry{Action: ActionLogout})
+	return nil
+}
+
+// shorten caps a name typed at the login form, so a huge made-up username
+// can't bloat the audit log.
+func shorten(s string) string {
+	const maxLen = 64
+	if utf8.RuneCountInString(s) <= maxLen {
+		return s
+	}
+	return string([]rune(s)[:maxLen]) + "…"
 }
 
 func toUser(su store.User) User {

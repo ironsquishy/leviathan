@@ -95,7 +95,10 @@ func (s *Servers) SendCommand(ctx context.Context, id int64, command string) (st
 
 	// Copy before appending, so the template's slice is never changed.
 	cmd := append(slices.Clone(tmpl.Console), command)
-	return s.docker.Exec(ctx, r.ContainerID, cmd)
+	out, err := s.docker.Exec(ctx, r.ContainerID, cmd)
+	// Recorded even if the command failed in the game: it was still sent.
+	s.audit.Record(ctx, Entry{Action: ActionServerCommand, Target: r.Name, Detail: command})
+	return out, err
 }
 
 // serverWithContainer checks the user has permission p, loads the server

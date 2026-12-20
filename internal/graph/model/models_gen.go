@@ -9,6 +9,22 @@ import (
 	"strconv"
 )
 
+type AuditEvent struct {
+	ID string `json:"id"`
+	// When it happened, RFC 3339 in UTC.
+	At string `json:"at"`
+	// Who did it: a username, or cli for commands run on the machine.
+	Actor string `json:"actor"`
+	// What was done, e.g. server.start or auth.login_failed.
+	Action string `json:"action"`
+	// What it was done to, e.g. a server or user name. Empty when nothing.
+	Target string `json:"target"`
+	// Extra facts, e.g. the console command or VISITOR → CREW.
+	Detail string `json:"detail"`
+	// The IP address the request came from. Empty for cli.
+	IP string `json:"ip"`
+}
+
 type CreateServerInput struct {
 	// 1-32 lowercase letters, digits or dashes.
 	Name string `json:"name"`
