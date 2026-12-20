@@ -61,12 +61,15 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-// withSession is middleware: it runs before every handler. If the request
-// carries a valid session cookie, it puts the user into the request's
-// context. It never rejects a request itself; handlers and the service
-// layer decide what needs a login.
+// withSession is middleware: it runs before every handler. It puts the
+// client's IP into the request's context for the audit log and, if the
+// request carries a valid session cookie, the user too. It never rejects
+// a request itself; handlers and the service layer decide what needs a
+// login.
 func withSession(a authenticator, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = r.WithContext(service.WithClientIP(r.Context(), clientIP(r)))
+
 		c, err := r.Cookie(sessionCookie)
 		if err != nil || c.Value == "" {
 			next.ServeHTTP(w, r)
