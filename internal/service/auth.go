@@ -39,12 +39,15 @@ type authStore interface {
 	DeleteSession(ctx context.Context, tokenHash string) error
 	SetPasswordHash(ctx context.Context, id int64, hash string) error
 	DeleteUserSessions(ctx context.Context, userID int64) (int64, error)
+	GetTOTP(ctx context.Context, userID int64) (store.TOTP, error)
+	DeleteTOTP(ctx context.Context, userID int64) error
 }
 
 // Auth handles accounts, logging in and out, and checking sessions.
 type Auth struct {
 	store authStore
 	audit recorder
+	codes *TwoFactor // checks 2FA codes; nil in CLI commands, which never log in
 	now   func() time.Time
 }
 
@@ -56,6 +59,13 @@ func NewAuth(s authStore) *Auth {
 // WithAudit records logins, logouts and new accounts in r.
 func (a *Auth) WithAudit(r recorder) *Auth {
 	a.audit = r
+	return a
+}
+
+// WithTwoFactor lets accounts with 2FA log in, by checking their codes
+// with t. Without it their logins fail, rather than skip the code.
+func (a *Auth) WithTwoFactor(t *TwoFactor) *Auth {
+	a.codes = t
 	return a
 }
 
@@ -93,7 +103,11 @@ func (a *Auth) CreateUser(ctx context.Context, username, password string, role R
 
 // Login checks a username and password and, if they match, starts a new
 // session. It returns the raw session token for the cookie.
-func (a *Auth) Login(ctx context.Context, username, password string) (string, User, error) {
+//
+// code is only needed for accounts with 2FA on. Without it they get
+// ErrCodeRequired, and the caller asks for the code and tries again with
+// all three. Nothing is remembered between the two tries.
+func (a *Auth) Login(ctx context.Context, username, password, code string) (string, User, error) {
 	su, hash, err := a.store.UserCredentials(ctx, username)
 	if errors.Is(err, store.ErrNotFound) {
 		_ = auth.VerifyPassword(password, dummyHash)
@@ -113,6 +127,14 @@ func (a *Auth) Login(ctx context.Context, username, password string) (string, Us
 		return "", User{}, fmt.Errorf("verify password: %w", err)
 	}
 
+	detail, err := a.checkCode(ctx, toUser(su), code)
+	if errors.Is(err, ErrWrongCode) || errors.Is(err, ErrTooManyTries) {
+		a.audit.Record(ctx, Entry{Action: ActionLoginFailed, Actor: su.Username, ActorID: su.ID, Detail: "wrong 2FA code"})
+	}
+	if err != nil {
+		return "", User{}, err
+	}
+
 	token, err := auth.NewToken()
 
 	if err != nil {
@@ -124,9 +146,36 @@ func (a *Auth) Login(ctx context.Context, username, password string) (string, Us
 	if err := a.store.CreateSession(ctx, auth.HashToken(token), su.ID, now, now.Add(SessionTTL)); err != nil {
 		return "", User{}, err
 	}
-	a.audit.Record(ctx, Entry{Action: ActionLogin, Actor: su.Username, ActorID: su.ID})
+	a.audit.Record(ctx, Entry{Action: ActionLogin, Actor: su.Username, ActorID: su.ID, Detail: detail})
 
 	return token, toUser(su), nil
+}
+
+// checkCode is the second step of a login. It does nothing for accounts
+// without 2FA. detail is a note for the audit log.
+func (a *Auth) checkCode(ctx context.Context, u User, code string) (detail string, err error) {
+	row, err := a.store.GetTOTP(ctx, u.ID)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && !row.Confirmed) {
+		return "", nil // 2FA is off
+	}
+	if err != nil {
+		return "", err
+	}
+
+	if a.codes == nil {
+		return "", errors.New("two-factor login is on, but nothing here can check codes")
+	}
+	if strings.TrimSpace(code) == "" {
+		return "", ErrCodeRequired
+	}
+	recovery, err := a.codes.useCode(ctx, u, row, code)
+	if err != nil {
+		return "", err
+	}
+	if recovery {
+		return "used a recovery code", nil
+	}
+	return "", nil
 }
 
 // Authenticate returns the user who owns token, or ErrUnauthenticated if
@@ -189,6 +238,33 @@ func (a *Auth) SetPassword(ctx context.Context, username, password string) error
 	}
 
 	a.audit.Record(ctx, Entry{Action: ActionUserPassphraseReset, Target: su.Username})
+	return nil
+}
+
+// ResetTwoFactor turns 2FA off for username and logs them out everywhere.
+// Like SetPassword it skips permission checks, so only the CLI calls it:
+// it's the way back in after losing the phone and the recovery codes.
+func (a *Auth) ResetTwoFactor(ctx context.Context, username string) error {
+	su, _, err := a.store.UserCredentials(ctx, username)
+	if err != nil {
+		return err // store.ErrNotFound for an unknown name
+	}
+	row, err := a.store.GetTOTP(ctx, su.ID)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && !row.Confirmed) {
+		return ErrTwoFactorOff
+	}
+	if err != nil {
+		return err
+	}
+
+	if err := a.store.DeleteTOTP(ctx, su.ID); err != nil {
+		return err
+	}
+	if _, err := a.store.DeleteUserSessions(ctx, su.ID); err != nil {
+		return err
+	}
+
+	a.audit.Record(ctx, Entry{Action: ActionTwoFactorReset, Target: su.Username})
 	return nil
 }
 

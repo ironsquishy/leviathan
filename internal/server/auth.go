@@ -20,7 +20,8 @@ import (
 // sessionCookie is the name of the cookie that holds the session token.
 const sessionCookie = "leviathan_session"
 
-// maxLoginBody caps the login request size; a username and password are tiny.
+// maxLoginBody caps the login request size; a username, password and code
+// are tiny.
 const maxLoginBody = 4 << 10 // 4 KiB
 
 // Failed-login limits. The username limit protects one account from
@@ -39,7 +40,7 @@ type loginLimits struct {
 
 // authenticator is what the HTTP layer needs from the auth service.
 type authenticator interface {
-	Login(ctx context.Context, username, password string) (string, service.User, error)
+	Login(ctx context.Context, username, password, code string) (string, service.User, error)
 	Authenticate(ctx context.Context, token string) (service.User, error)
 	Logout(ctx context.Context, token string) error
 }
@@ -95,6 +96,7 @@ func withSession(a authenticator, next http.Handler) http.Handler {
 type loginRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
+	Code     string `json:"code"` // only for accounts with 2FA on
 }
 
 type loginResponse struct {
@@ -103,9 +105,15 @@ type loginResponse struct {
 
 type errorResponse struct {
 	Error string `json:"error"`
+
+	// TwoFactorRequired tells the login screen that the password was right
+	// and to ask for a code. It's left out of every other error.
+	TwoFactorRequired bool `json:"twoFactorRequired,omitempty"`
 }
 
-// handleLogin checks credentials and sets the session cookie.
+// handleLogin checks credentials and sets the session cookie. Accounts with
+// 2FA on take two requests: the first, without a code, is answered with
+// twoFactorRequired, and the second repeats the password with the code.
 func handleLogin(a authenticator, secure bool, limits loginLimits) http.HandlerFunc {
 	// Requiring JSON blocks cross-site HTML form posts (CSRF): a browser
 	// won't send application/json to another site without a CORS check.
@@ -137,11 +145,28 @@ func handleLogin(a authenticator, secure bool, limits loginLimits) http.HandlerF
 			return
 		}
 
-		token, u, err := a.Login(r.Context(), req.Username, req.Password)
+		token, u, err := a.Login(r.Context(), req.Username, req.Password, req.Code)
 		if errors.Is(err, service.ErrInvalidCredentials) {
 			limits.byIP.Fail(ip)
 			limits.byUser.Fail(user)
 			writeJSON(w, http.StatusUnauthorized, errorResponse{Error: err.Error()})
+			return
+		}
+		if errors.Is(err, service.ErrCodeRequired) {
+			// Not a failure, so it doesn't count towards the limits. It
+			// doesn't reset them either: that takes a finished login.
+			writeJSON(w, http.StatusUnauthorized, errorResponse{Error: err.Error(), TwoFactorRequired: true})
+			return
+		}
+		if errors.Is(err, service.ErrWrongCode) {
+			limits.byIP.Fail(ip)
+			limits.byUser.Fail(user)
+			writeJSON(w, http.StatusUnauthorized, errorResponse{Error: err.Error(), TwoFactorRequired: true})
+			return
+		}
+		if errors.Is(err, service.ErrTooManyTries) {
+			w.Header().Set("Retry-After", strconv.Itoa(int(failWindow.Seconds())))
+			writeJSON(w, http.StatusTooManyRequests, errorResponse{Error: err.Error()})
 			return
 		}
 		if err != nil {

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -161,6 +163,132 @@ func TestTwoFactorLimitsGuessing(t *testing.T) {
 	// Now even the right code is refused.
 	if err := x.tf.Disable(x.me, goodPassword, x.code(t, setup)); !errors.Is(err, ErrTooManyTries) {
 		t.Fatalf("err = %v, want ErrTooManyTries", err)
+	}
+}
+
+// TestTwoFactorLimitsParallelGuessing sends all the guesses at once. Only
+// the first few may be checked.
+func TestTwoFactorLimitsParallelGuessing(t *testing.T) {
+	x := newTwoFactorTest(t)
+	x.enable(t)
+	row, err := x.st.GetTOTP(x.me, x.crew.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var checked atomic.Int32
+	var wg sync.WaitGroup
+	for range 50 {
+		wg.Go(func() {
+			if _, err := x.tf.useCode(x.me, x.crew, row, "abcdef"); errors.Is(err, ErrWrongCode) {
+				checked.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	if n := checked.Load(); n != maxTwoFactorFails {
+		t.Fatalf("%d guesses were checked, want %d", n, maxTwoFactorFails)
+	}
+}
+
+func TestLoginWithTwoFactor(t *testing.T) {
+	x := newTwoFactorTest(t)
+	a := NewAuth(x.st).WithAudit(x.rec).WithTwoFactor(x.tf)
+	login := func(password, code string) error {
+		token, _, err := a.Login(context.Background(), "deckhand", password, code)
+		if (token != "") != (err == nil) {
+			t.Fatalf("token = %q with err = %v", token, err)
+		}
+		return err
+	}
+
+	// A setup that was started but not finished doesn't ask for a code.
+	if _, err := x.tf.Begin(x.me, goodPassword); err != nil {
+		t.Fatal(err)
+	}
+	if err := login(goodPassword, ""); err != nil {
+		t.Fatalf("unfinished setup: %v", err)
+	}
+
+	setup, recovery := x.enable(t)
+	*x.now = x.now.Add(30 * time.Second)
+	x.rec.entries = nil
+
+	// Without the right passphrase, nothing says that 2FA is on.
+	if err := login("not my passphrase", x.code(t, setup)); !errors.Is(err, ErrInvalidCredentials) {
+		t.Errorf("wrong passphrase: err = %v", err)
+	}
+	if err := login(goodPassword, " "); !errors.Is(err, ErrCodeRequired) {
+		t.Errorf("no code: err = %v, want ErrCodeRequired", err)
+	}
+	if err := login(goodPassword, "abcdef"); !errors.Is(err, ErrWrongCode) {
+		t.Errorf("wrong code: err = %v, want ErrWrongCode", err)
+	}
+	if err := login(goodPassword, x.code(t, setup)); err != nil {
+		t.Errorf("right code: %v", err)
+	}
+	if err := login(goodPassword, x.code(t, setup)); !errors.Is(err, ErrWrongCode) {
+		t.Errorf("same code again: err = %v, want ErrWrongCode", err)
+	}
+	if err := login(goodPassword, recovery[0]); err != nil {
+		t.Errorf("recovery code: %v", err)
+	}
+	if err := login(goodPassword, recovery[0]); !errors.Is(err, ErrWrongCode) {
+		t.Errorf("same recovery code again: err = %v, want ErrWrongCode", err)
+	}
+	if st, _ := x.tf.Status(x.me); st.RecoveryCodesLeft != 9 {
+		t.Errorf("%d recovery codes left, want 9", st.RecoveryCodesLeft)
+	}
+
+	var got []string
+	for _, e := range x.rec.entries {
+		got = append(got, string(e.Action)+" "+e.Detail)
+	}
+	want := []string{
+		"auth.login_failed wrong passphrase", "auth.login_failed wrong 2FA code",
+		"auth.login ", "auth.login_failed wrong 2FA code",
+		"auth.login used a recovery code", "auth.login_failed wrong 2FA code",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("recorded %q\nwant %q", got, want)
+	}
+
+	// An Auth that can't check codes refuses, rather than skip the code.
+	if _, _, err := NewAuth(x.st).Login(context.Background(), "deckhand", goodPassword, ""); err == nil {
+		t.Error("logged in without a code check")
+	}
+}
+
+func TestResetTwoFactor(t *testing.T) {
+	x := newTwoFactorTest(t)
+	a := NewAuth(x.st).WithAudit(x.rec)
+	ctx := context.Background()
+
+	if err := a.ResetTwoFactor(ctx, "nobody"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("unknown user: err = %v", err)
+	}
+	if err := a.ResetTwoFactor(ctx, "deckhand"); !errors.Is(err, ErrTwoFactorOff) {
+		t.Errorf("while off: err = %v, want ErrTwoFactorOff", err)
+	}
+
+	token, _, err := a.Login(ctx, "deckhand", goodPassword, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.enable(t)
+	x.rec.entries = nil
+
+	if err := a.ResetTwoFactor(ctx, "deckhand"); err != nil {
+		t.Fatalf("ResetTwoFactor: %v", err)
+	}
+	if _, err := a.Authenticate(ctx, token); !errors.Is(err, ErrUnauthenticated) {
+		t.Errorf("old session still works: err = %v", err)
+	}
+	if _, _, err := a.Login(ctx, "deckhand", goodPassword, ""); err != nil {
+		t.Errorf("login after reset: %v", err)
+	}
+	if got := x.rec.summary()[0]; got != "2fa.reset deckhand" {
+		t.Errorf("recorded %q", got)
 	}
 }
 

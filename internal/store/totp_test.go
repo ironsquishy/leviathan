@@ -48,11 +48,26 @@ func TestTOTP(t *testing.T) {
 	if n, err := s.CountRecoveryCodes(ctx, bob); n != 2 || err != nil {
 		t.Errorf("recovery codes = %d, %v; want 2", n, err)
 	}
-	if ok, _ := s.HasRecoveryCode(ctx, bob, "h1"); !ok {
-		t.Error("h1 not found")
+
+	// A recovery code works once, and only for its owner.
+	if err := s.UseRecoveryCode(ctx, bob+1, "h1"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("another user used bob's recovery code: err = %v", err)
 	}
-	if ok, _ := s.HasRecoveryCode(ctx, bob+1, "h1"); ok {
-		t.Error("another user could use bob's recovery code")
+	if err := s.UseRecoveryCode(ctx, bob, "h1"); err != nil {
+		t.Errorf("UseRecoveryCode: %v", err)
+	}
+	if err := s.UseRecoveryCode(ctx, bob, "h1"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("recovery code used twice: err = %v, want ErrNotFound", err)
+	}
+
+	// A step can't be used again, nor can an earlier one. Setup used 5.
+	for _, tc := range []struct {
+		step int64
+		want error
+	}{{5, ErrNotFound}, {6, nil}, {6, ErrNotFound}, {4, ErrNotFound}} {
+		if err := s.UseTOTPStep(ctx, bob, tc.step); !errors.Is(err, tc.want) {
+			t.Errorf("use step %d: err = %v, want %v", tc.step, err, tc.want)
+		}
 	}
 
 	// A working secret is never overwritten.

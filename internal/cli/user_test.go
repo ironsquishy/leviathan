@@ -29,6 +29,8 @@ func TestUserCreate(t *testing.T) {
 		{name: "change role of unknown user", args: []string{"user", "role", "zed", "crew"}, wantErr: `no user named "zed"`},
 		{name: "duplicate", args: []string{"user", "create", "alice"}, stdin: "correct horse battery staple\n", wantErr: `user "alice" already exists`},
 		{name: "short password", args: []string{"user", "create", "erin"}, stdin: "short\n", wantErr: "at least 12 characters"},
+		{name: "reset 2FA when it's off", args: []string{"user", "reset-2fa", "alice"}, wantErr: "alice doesn't have two-factor login on"},
+		{name: "reset 2FA of unknown user", args: []string{"user", "reset-2fa", "zed"}, wantErr: `no user named "zed"`},
 		{name: "missing username", args: []string{"user", "create"}, wantErr: "accepts 1 arg"},
 	}
 

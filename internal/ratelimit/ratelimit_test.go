@@ -93,3 +93,30 @@ func TestConcurrentUse(t *testing.T) {
 		t.Fatalf("count = %d, want 50", got)
 	}
 }
+
+func TestTake(t *testing.T) {
+	now := time.Unix(0, 0)
+	l := New(2, time.Minute)
+	l.now = func() time.Time { return now }
+
+	// Two tries, then none until the window ends.
+	for i, want := range []bool{true, true, false, false} {
+		if got := l.Take("a"); got != want {
+			t.Fatalf("take %d = %v, want %v", i+1, got, want)
+		}
+	}
+	if !l.Take("b") {
+		t.Error("another key was blocked too")
+	}
+
+	now = now.Add(time.Minute)
+	if !l.Take("a") {
+		t.Error("still blocked after the window")
+	}
+
+	l.Take("a")
+	l.Reset("a")
+	if !l.Take("a") {
+		t.Error("still blocked after Reset")
+	}
+}

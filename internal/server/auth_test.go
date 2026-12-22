@@ -12,14 +12,29 @@ import (
 	"github.com/ironsquishy/leviathan/internal/service"
 )
 
-// fakeAuth accepts one username/password pair and one token.
+// fakeAuth accepts one token and two accounts: alice, and tess who has 2FA
+// on and whose code is always 123456.
 type fakeAuth struct {
 	authErr error // returned by Authenticate for any token but "good-token"
 }
 
-func (fakeAuth) Login(ctx context.Context, username, password string) (string, service.User, error) {
+func (fakeAuth) Login(ctx context.Context, username, password, code string) (string, service.User, error) {
+	if username == "tess" && password == "right-password" {
+		switch code {
+		case "":
+			return "", service.User{}, service.ErrCodeRequired
+		case "123456":
+			return "good-token", service.User{ID: 2, Username: "tess"}, nil
+		case "burst":
+			return "", service.User{}, service.ErrTooManyTries
+		}
+		return "", service.User{}, service.ErrWrongCode
+	}
 	if username == "alice" && password == "right-password" {
 		return "good-token", service.User{ID: 1, Username: "alice"}, nil
+	}
+	if username == "broken" {
+		return "", service.User{}, errors.New("db down")
 	}
 	return "", service.User{}, service.ErrInvalidCredentials
 }
@@ -53,6 +68,7 @@ func TestLogin(t *testing.T) {
 		{name: "form post is refused (CSRF)", contentType: "application/x-www-form-urlencoded", body: "username=alice&password=right-password", wantCode: http.StatusUnsupportedMediaType},
 		{name: "bad JSON", contentType: "application/json", body: `{"username":`, wantCode: http.StatusBadRequest},
 		{name: "oversized body", contentType: "application/json", body: `{"username":"` + strings.Repeat("a", 5000) + `"}`, wantCode: http.StatusBadRequest},
+		{name: "database error", contentType: "application/json", body: `{"username":"broken","password":"right-password"}`, wantCode: http.StatusInternalServerError},
 	}
 
 	for _, tc := range tests {
@@ -86,6 +102,52 @@ func TestLogin(t *testing.T) {
 				t.Fatalf("cookie = %+v, want HttpOnly, Secure, SameSite=Lax", cookie)
 			}
 		})
+	}
+}
+
+func TestLoginTwoFactor(t *testing.T) {
+	h := newTestServer(fakeAuth{}, http.NotFoundHandler())
+	login := func(password, code string) *httptest.ResponseRecorder {
+		body := `{"username":"tess","password":"` + password + `","code":"` + code + `"}`
+		req := httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	const askForCode = `"twoFactorRequired":true`
+
+	// Leaving the code out isn't a failure, so it never locks the account.
+	for range maxFailsPerUser + 1 {
+		rec := login("right-password", "")
+		if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), askForCode) {
+			t.Fatalf("no code: %d %s", rec.Code, rec.Body)
+		}
+		if len(rec.Result().Cookies()) != 0 {
+			t.Fatal("got a cookie before giving a code")
+		}
+	}
+
+	// A wrong password must not reveal that the account has 2FA.
+	if rec := login("nope", ""); strings.Contains(rec.Body.String(), "twoFactor") {
+		t.Errorf("wrong password: %s", rec.Body)
+	}
+
+	if rec := login("right-password", "123456"); rec.Code != http.StatusOK || len(rec.Result().Cookies()) != 1 {
+		t.Fatalf("right code: %d %s", rec.Code, rec.Body)
+	}
+	if rec := login("right-password", "burst"); rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != "900" {
+		t.Errorf("too many tries: %d, Retry-After %q", rec.Code, rec.Header().Get("Retry-After"))
+	}
+
+	// Wrong codes do count, and then the right one is refused too.
+	for range maxFailsPerUser {
+		if rec := login("right-password", "000000"); rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), askForCode) {
+			t.Fatalf("wrong code: %d %s", rec.Code, rec.Body)
+		}
+	}
+	if rec := login("right-password", "123456"); rec.Code != http.StatusTooManyRequests {
+		t.Errorf("after too many wrong codes: %d, want 429", rec.Code)
 	}
 }
 

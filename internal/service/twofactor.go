@@ -16,6 +16,10 @@ import (
 // recoveryCodeCount is how many recovery codes a user gets.
 const recoveryCodeCount = 10
 
+// appCodeLen is the length of a code from an authenticator app. Recovery
+// codes are longer, which is how the two are told apart.
+const appCodeLen = 6
+
 // Wrong passphrases and codes allowed per user before a pause. Six digits
 // are only a million options, so guessing has to be slow.
 const (
@@ -26,6 +30,10 @@ const (
 var (
 	// ErrWrongCode covers wrong, expired and already used codes.
 	ErrWrongCode = errors.New("that code is wrong or was already used; wait for the next one")
+
+	// ErrCodeRequired means the passphrase was right, but the account has
+	// 2FA on and no code came with it.
+	ErrCodeRequired = errors.New("enter the code from your authenticator app")
 
 	// ErrTwoFactorOff means 2FA isn't on for this account.
 	ErrTwoFactorOff = errors.New("two-factor login isn't on")
@@ -45,7 +53,8 @@ type twoFactorStore interface {
 	ConfirmTOTP(ctx context.Context, userID int64, secret []byte, step int64, now time.Time, codeHashes []string) error
 	DeleteTOTP(ctx context.Context, userID int64) error
 	CountRecoveryCodes(ctx context.Context, userID int64) (int, error)
-	HasRecoveryCode(ctx context.Context, userID int64, codeHash string) (bool, error)
+	UseTOTPStep(ctx context.Context, userID, step int64) error
+	UseRecoveryCode(ctx context.Context, userID int64, codeHash string) error
 }
 
 // sealer encrypts TOTP secrets for storage; auth.Box is the real one.
@@ -54,8 +63,8 @@ type sealer interface {
 	Open(sealed []byte, label string) ([]byte, error)
 }
 
-// TwoFactor lets users set up two-factor login (2FA) for themselves.
-// Login doesn't ask for a code yet; that's step B4.
+// TwoFactor lets users set up two-factor login (2FA) for themselves, and
+// checks their codes when they log in (see Auth.WithTwoFactor).
 type TwoFactor struct {
 	store twoFactorStore
 	box   sealer
@@ -222,19 +231,8 @@ func (t *TwoFactor) Disable(ctx context.Context, passphrase, code string) error 
 	if err := t.checkPassphrase(ctx, me, passphrase); err != nil {
 		return err
 	}
-	_, ok, err := t.matchTOTP(me, row, code)
-	if err != nil {
+	if _, err := t.useCode(ctx, me, row, code); err != nil {
 		return err
-	}
-	if !ok {
-		ok, err = t.store.HasRecoveryCode(ctx, me.ID, auth.HashToken(cleanCode(code)))
-		if err != nil {
-			return err
-		}
-	}
-	if !ok {
-		t.fails.Fail(failKey(me))
-		return ErrWrongCode
 	}
 
 	if err := t.store.DeleteTOTP(ctx, me.ID); err != nil {
@@ -286,4 +284,48 @@ func failKey(u User) string { return strconv.FormatInt(u.ID, 10) }
 // phones like to start with a capital letter.
 func cleanCode(code string) string {
 	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(code), " ", ""))
+}
+
+// useCode checks a code from the app, or a recovery code, and uses it up
+// so it can't work twice. recovery reports which kind it was. row is u's
+// 2FA row, which must be confirmed.
+func (t *TwoFactor) useCode(ctx context.Context, u User, row store.TOTP, code string) (recovery bool, err error) {
+	// Codes have their own count, taken before checking: someone who knows
+	// the passphrase could otherwise send thousands of guesses at once.
+	key := "code:" + failKey(u)
+	if !t.fails.Take(key) {
+		return false, ErrTooManyTries
+	}
+
+	code = cleanCode(code)
+	if len(code) == appCodeLen {
+		step, ok, err := t.matchTOTP(u, row, code)
+		if err != nil {
+			return false, err
+		}
+		if !ok {
+			return false, ErrWrongCode
+		}
+		err = t.store.UseTOTPStep(ctx, u.ID, step)
+		if errors.Is(err, store.ErrNotFound) {
+			return false, ErrWrongCode // another request just used it
+		}
+		if err != nil {
+			return false, err
+		}
+	} else {
+		// This path never decrypts anything, so recovery codes still work
+		// if secret.key is lost.
+		err := t.store.UseRecoveryCode(ctx, u.ID, auth.HashToken(code))
+		if errors.Is(err, store.ErrNotFound) {
+			return false, ErrWrongCode
+		}
+		if err != nil {
+			return false, err
+		}
+		recovery = true
+	}
+
+	t.fails.Reset(key)
+	return recovery, nil
 }

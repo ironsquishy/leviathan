@@ -20,7 +20,8 @@ them, each with only the permissions you give them.
 - **Live console:** stream logs and send commands (Minecraft via RCON).
 - **Mods:** upload and delete mod files per server (Minecraft, Valheim).
 - **Roles:** five roles, from Admiral (owner) to Visitor.
-- **Secure login:** Argon2id passwords, HttpOnly session cookies, rate limiting.
+- **Secure login:** Argon2id passwords, optional two-factor login, HttpOnly
+  session cookies, rate limiting.
 - **Audit log:** every login, server change, console command and role
   change, with who, when and from which IP. Kept 90 days.
 - **One-line install:** a single static binary plus a systemd service.
@@ -131,6 +132,7 @@ leviathan user create carol --role CREW
 leviathan user role bob OPERATOR
 leviathan user role carol ADMIRAL          # hands ownership to carol
 leviathan user passphrase carol            # new passphrase, logs carol out everywhere
+leviathan user reset-2fa carol             # turns off carol's two-factor login
 ```
 
 On an installed machine, prefix these with `sudo -u leviathan`.
@@ -225,8 +227,8 @@ every session, so log in again afterwards.
 
 ### Two-factor login
 
-Setup works now, but **login doesn't ask for the code yet**; that's the
-next step. Each user sets it up for their own account:
+Optional. Each user turns it on for their own account, and login then asks
+for a code from their authenticator app:
 
 1. `beginTwoFactor(passphrase: "...") { uri secret }`: show `uri` as a QR
    code to scan, or type `secret` into an authenticator app.
@@ -236,6 +238,13 @@ next step. Each user sets it up for their own account:
 `twoFactor { enabled recoveryCodesLeft }` shows the status, and
 `disableTwoFactor(passphrase: "...", code: "...")` turns it off with a code
 from the app or a recovery code.
+
+`POST /api/login` answers `401` with `"twoFactorRequired": true` when the
+password is right but a code is needed. Send the same request again with
+`"code": "123456"` added. A recovery code works there too, once.
+
+Lost the phone and the recovery codes? On the server, run
+`leviathan user reset-2fa <name>`.
 
 ### Audit log
 

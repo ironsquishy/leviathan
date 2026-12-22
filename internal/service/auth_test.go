@@ -80,7 +80,7 @@ func TestLogin(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			token, u, err := a.Login(ctx, tc.username, tc.password)
+			token, u, err := a.Login(ctx, tc.username, tc.password, "")
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("err = %v, want %v", err, tc.wantErr)
 			}
@@ -103,7 +103,7 @@ func TestSessionLifecycle(t *testing.T) {
 	if _, err := a.CreateUser(ctx, "alice", goodPassword, RoleVisitor); err != nil {
 		t.Fatal(err)
 	}
-	token, _, err := a.Login(ctx, "alice", goodPassword)
+	token, _, err := a.Login(ctx, "alice", goodPassword, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestSessionLifecycle(t *testing.T) {
 		if _, err := a.CreateUser(ctx, "bob", goodPassword, RoleVisitor); err != nil {
 			t.Fatal(err)
 		}
-		tok, _, _ := a.Login(ctx, "bob", goodPassword)
+		tok, _, _ := a.Login(ctx, "bob", goodPassword, "")
 		if err := a.Logout(ctx, tok); err != nil {
 			t.Fatal(err)
 		}
@@ -163,14 +163,14 @@ func TestSetPassword(t *testing.T) {
 	if _, err := a.CreateUser(ctx, "owner", goodPassword, RoleAdmiral); err != nil {
 		t.Fatal(err)
 	}
-	token, _, _ := a.Login(ctx, "owner", goodPassword)
+	token, _, _ := a.Login(ctx, "owner", goodPassword, "")
 	rec.entries = nil
 
 	const next = "a brand new passphrase"
 	if err := a.SetPassword(ctx, "owner", next); err != nil {
 		t.Fatalf("SetPassword: %v", err)
 	}
-	if _, _, err := a.Login(ctx, "owner", next); err != nil {
+	if _, _, err := a.Login(ctx, "owner", next, ""); err != nil {
 		t.Errorf("new passphrase doesn't work: %v", err)
 	}
 	if _, err := a.Authenticate(ctx, token); !errors.Is(err, ErrUnauthenticated) {

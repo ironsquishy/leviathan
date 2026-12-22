@@ -179,10 +179,10 @@ func TestAuthAndUsersRecordActions(t *testing.T) {
 	if _, err := a.CreateUser(ctx, "alice", goodPassword, RoleVisitor); err != nil {
 		t.Fatal(err)
 	}
-	_, _, _ = a.Login(ctx, "alice", "wrong passphrase!")
-	_, _, _ = a.Login(ctx, "mallory", goodPassword)
-	_, _, _ = a.Login(ctx, strings.Repeat("x", 100), goodPassword)
-	token, alice, err := a.Login(ctx, "alice", goodPassword)
+	_, _, _ = a.Login(ctx, "alice", "wrong passphrase!", "")
+	_, _, _ = a.Login(ctx, "mallory", goodPassword, "")
+	_, _, _ = a.Login(ctx, strings.Repeat("x", 100), goodPassword, "")
+	token, alice, err := a.Login(ctx, "alice", goodPassword, "")
 	if err != nil {
 		t.Fatal(err)
 	}

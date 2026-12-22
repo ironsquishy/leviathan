@@ -113,13 +113,29 @@ func (s *Store) CountRecoveryCodes(ctx context.Context, userID int64) (int, erro
 	return n, nil
 }
 
-// HasRecoveryCode reports whether codeHash is one of the user's unused
-// recovery codes.
-func (s *Store) HasRecoveryCode(ctx context.Context, userID int64, codeHash string) (bool, error) {
-	var ok bool
-	query := `SELECT EXISTS (SELECT 1 FROM recovery_codes WHERE user_id = ? AND code_hash = ?)`
-	if err := s.db.QueryRowContext(ctx, query, userID, codeHash).Scan(&ok); err != nil {
-		return false, fmt.Errorf("check recovery code: %w", err)
+// UseTOTPStep marks the code of one time step as used. It returns
+// ErrNotFound if that step, or a later one, was used already. The check
+// and the update are one statement, so of two logins sending the same code
+// at the same moment only one gets in.
+func (s *Store) UseTOTPStep(ctx context.Context, userID, step int64) error {
+	query := `UPDATE user_totp SET last_step = ?
+		WHERE user_id = ? AND last_step < ? AND confirmed_at IS NOT NULL`
+
+	res, err := s.db.ExecContext(ctx, query, step, userID, step)
+	if err != nil {
+		return fmt.Errorf("use totp code: %w", err)
 	}
-	return ok, nil
+	return mustAffectOne(res)
+}
+
+// UseRecoveryCode deletes one of the user's recovery codes, so it works
+// only once. It returns ErrNotFound if codeHash isn't one of them.
+func (s *Store) UseRecoveryCode(ctx context.Context, userID int64, codeHash string) error {
+	query := `DELETE FROM recovery_codes WHERE user_id = ? AND code_hash = ?`
+
+	res, err := s.db.ExecContext(ctx, query, userID, codeHash)
+	if err != nil {
+		return fmt.Errorf("use recovery code: %w", err)
+	}
+	return mustAffectOne(res)
 }

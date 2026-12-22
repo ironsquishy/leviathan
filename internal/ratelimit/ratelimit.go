@@ -68,6 +68,29 @@ func (l *Limiter) Fail(key string) {
 	e.count++
 }
 
+// Take uses up one of key's tries and reports whether it had one left.
+// Unlike Allow followed by Fail, it checks and counts in one step, so many
+// requests sent at the same moment can't all slip through. Call Reset
+// after a success.
+func (l *Limiter) Take(key string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	now := l.now()
+	l.prune(now) // also drops key's own window if it has ended
+
+	e, found := l.hits[key]
+	if !found {
+		e = &entry{reset: now.Add(l.window)}
+		l.hits[key] = e
+	}
+	if e.count >= l.max {
+		return false
+	}
+	e.count++
+	return true
+}
+
 // Reset forgets key's failures, e.g. after a successful login.
 func (l *Limiter) Reset(key string) {
 	l.mu.Lock()

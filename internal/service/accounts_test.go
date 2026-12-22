@@ -49,7 +49,7 @@ func (a accountsTest) ctx(u User) context.Context { return WithUser(context.Back
 // canLogin reports whether username can log in with password.
 func (a accountsTest) canLogin(t *testing.T, username, password string) bool {
 	t.Helper()
-	_, _, err := NewAuth(a.st).Login(context.Background(), username, password)
+	_, _, err := NewAuth(a.st).Login(context.Background(), username, password, "")
 	return err == nil
 }
 
@@ -104,7 +104,7 @@ func TestResetPassphrase(t *testing.T) {
 	ctx := context.Background()
 
 	// The crew member is logged in on a device.
-	token, _, err := NewAuth(a.st).Login(ctx, "deckhand", goodPassword)
+	token, _, err := NewAuth(a.st).Login(ctx, "deckhand", goodPassword, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +185,7 @@ func TestChangePassphrase(t *testing.T) {
 		t.Fatalf("not logged in: err = %v", err)
 	}
 
-	token, _, _ := NewAuth(a.st).Login(context.Background(), "deckhand", goodPassword)
+	token, _, _ := NewAuth(a.st).Login(context.Background(), "deckhand", goodPassword, "")
 	if err := a.users.ChangePassphrase(ctx, goodPassword, next); err != nil {
 		t.Fatalf("ChangePassphrase: %v", err)
 	}

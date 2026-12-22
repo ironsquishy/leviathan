@@ -34,6 +34,7 @@ const (
 
 	ActionTwoFactorEnable  Action = "2fa.enable"
 	ActionTwoFactorDisable Action = "2fa.disable"
+	ActionTwoFactorReset   Action = "2fa.reset"
 )
 
 // Actions returns every action, for the dashboard's filter list.
@@ -44,7 +45,7 @@ func Actions() []Action {
 		ActionServerSettings, ActionServerCommand, ActionModUpload, ActionModDelete,
 		ActionUserCreate, ActionUserRole, ActionUserDelete,
 		ActionUserPassphraseReset, ActionUserPassphraseChange,
-		ActionTwoFactorEnable, ActionTwoFactorDisable,
+		ActionTwoFactorEnable, ActionTwoFactorDisable, ActionTwoFactorReset,
 	}
 }
 

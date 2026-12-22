@@ -22,7 +22,7 @@ func newUserCmd() *cobra.Command {
 		Short: "Manage dashboard accounts",
 	}
 
-	cmd.AddCommand(newUserCreateCmd(), newUserRoleCmd(), newUserPassphraseCmd())
+	cmd.AddCommand(newUserCreateCmd(), newUserRoleCmd(), newUserPassphraseCmd(), newUserReset2FACmd())
 	return cmd
 }
 
@@ -193,6 +193,44 @@ func newUserPassphraseCmd() *cobra.Command {
 			}
 
 			fmt.Fprintf(cmd.OutOrStdout(), "new passphrase set for %s; they were logged out everywhere\n", args[0])
+			return nil
+		},
+	}
+}
+
+// newUserReset2FACmd turns 2FA off from the machine, for someone who lost
+// both their phone and their recovery codes.
+func newUserReset2FACmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "reset-2fa <username>",
+		Short: "Turn off two-factor login for an account",
+		Long: "Turn off two-factor login and log the account out everywhere, for someone\n" +
+			"who lost their phone and their recovery codes. The passphrase stays the same.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfgPath, _ := cmd.Flags().GetString("config")
+			cfg, err := config.Load(cfgPath)
+			if err != nil {
+				return err
+			}
+			db, err := store.Open(cmd.Context(), cfg.DBPath())
+			if err != nil {
+				return err
+			}
+			defer db.Close()
+
+			err = service.NewAuth(db).WithAudit(service.NewAudit(db)).ResetTwoFactor(cmd.Context(), args[0])
+			if errors.Is(err, store.ErrNotFound) {
+				return fmt.Errorf("no user named %q", args[0])
+			}
+			if errors.Is(err, service.ErrTwoFactorOff) {
+				return fmt.Errorf("%s doesn't have two-factor login on", args[0])
+			}
+			if err != nil {
+				return err
+			}
+
+			fmt.Fprintf(cmd.OutOrStdout(), "two-factor login is off for %s; they were logged out everywhere\n", args[0])
 			return nil
 		},
 	}
