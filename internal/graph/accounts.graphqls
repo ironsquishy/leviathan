@@ -1,0 +1,28 @@
+extend type Mutation {
+  """
+  Add an account with a random one-time passphrase, shown once in the
+  result. Needs users.manage, and the role must be below your own.
+  """
+  createUser(username: String!, role: Role!): NewAccount!
+
+  """
+  Give a user a new random passphrase and log them out everywhere. Same
+  rules as createUser; not for your own account or the Admiral.
+  """
+  resetPassphrase(id: ID!): NewAccount!
+
+  "Delete an account. Same rules as resetPassphrase. Their servers stay."
+  deleteUser(id: ID!): Boolean!
+
+  """
+  Change your own passphrase. Every session ends, this one too, so log in
+  again afterwards.
+  """
+  changePassphrase(current: String!, newPassphrase: String!): Boolean!
+}
+
+type NewAccount {
+  user: User!
+  "Hand this to the person. It isn't stored and can't be shown again."
+  passphrase: String!
+}

@@ -76,3 +76,16 @@ func (s *Store) DeleteExpiredSessions(ctx context.Context, now time.Time) (int64
 
 	return res.RowsAffected()
 }
+
+// DeleteUserSessions logs a user out everywhere and returns how many
+// sessions were removed.
+func (s *Store) DeleteUserSessions(ctx context.Context, id int64) (int64, error) {
+	query := `DELETE FROM sessions WHERE user_id = ?`
+
+	res, err := s.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return 0, fmt.Errorf("delete user sessions: %w", err)
+	}
+
+	return res.RowsAffected()
+}

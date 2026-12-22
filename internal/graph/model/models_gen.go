@@ -86,6 +86,12 @@ type ModFile struct {
 type Mutation struct {
 }
 
+type NewAccount struct {
+	User *User `json:"user"`
+	// Hand this to the person. It isn't stored and can't be shown again.
+	Passphrase string `json:"passphrase"`
+}
+
 type Port struct {
 	HostPort      int    `json:"hostPort"`
 	ContainerPort int    `json:"containerPort"`

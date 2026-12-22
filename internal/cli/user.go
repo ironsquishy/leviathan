@@ -22,7 +22,7 @@ func newUserCmd() *cobra.Command {
 		Short: "Manage dashboard accounts",
 	}
 
-	cmd.AddCommand(newUserCreateCmd(), newUserRoleCmd())
+	cmd.AddCommand(newUserCreateCmd(), newUserRoleCmd(), newUserPassphraseCmd())
 	return cmd
 }
 
@@ -152,6 +152,47 @@ func newUserRoleCmd() *cobra.Command {
 			})
 
 			fmt.Fprintf(cmd.OutOrStdout(), "%s is now %s\n", u.Username, role)
+			return nil
+		},
+	}
+}
+
+// newUserPassphraseCmd sets a new passphrase from the machine, for anyone,
+// the Admiral included. Like `user role`, it skips the dashboard's checks:
+// whoever can run commands on the server already owns it.
+func newUserPassphraseCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "passphrase <username>",
+		Short: "Set a new passphrase for an account (prompts for it)",
+		Long: "Set a new passphrase and log the account out everywhere. The way back in\n" +
+			"if you forget yours. Reads it like `user create` does.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfgPath, _ := cmd.Flags().GetString("config")
+			cfg, err := config.Load(cfgPath)
+			if err != nil {
+				return err
+			}
+			db, err := store.Open(cmd.Context(), cfg.DBPath())
+			if err != nil {
+				return err
+			}
+			defer db.Close()
+
+			password, err := readPassword(cmd.InOrStdin(), cmd.ErrOrStderr())
+			if err != nil {
+				return err
+			}
+
+			err = service.NewAuth(db).WithAudit(service.NewAudit(db)).SetPassword(cmd.Context(), args[0], password)
+			if errors.Is(err, store.ErrNotFound) {
+				return fmt.Errorf("no user named %q", args[0])
+			}
+			if err != nil {
+				return err
+			}
+
+			fmt.Fprintf(cmd.OutOrStdout(), "new passphrase set for %s; they were logged out everywhere\n", args[0])
 			return nil
 		},
 	}

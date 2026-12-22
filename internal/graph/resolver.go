@@ -22,6 +22,10 @@ import (
 type userService interface {
 	List(ctx context.Context) ([]service.User, error)
 	SetRole(ctx context.Context, id int64, role service.Role) (service.User, error)
+	Create(ctx context.Context, username string, role service.Role) (service.NewAccount, error)
+	ResetPassphrase(ctx context.Context, id int64) (service.NewAccount, error)
+	Delete(ctx context.Context, id int64) error
+	ChangePassphrase(ctx context.Context, current, next string) error
 }
 
 // serverService is what the resolvers need from the game server service.
@@ -72,6 +76,11 @@ func toModelUser(u service.User) *model.User {
 		Permissions: permissionStrings(u.Role.Permissions()),
 		CreatedAt:   u.CreatedAt.Format(time.RFC3339),
 	}
+}
+
+// toModelAccount converts a new account and its one-time passphrase.
+func toModelAccount(a service.NewAccount) *model.NewAccount {
+	return &model.NewAccount{User: toModelUser(a.User), Passphrase: a.Passphrase}
 }
 
 // permissionStrings converts permissions to plain strings for GraphQL.

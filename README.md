@@ -130,6 +130,7 @@ leviathan user create bob                  # prompts for a password; role VISITO
 leviathan user create carol --role CREW
 leviathan user role bob OPERATOR
 leviathan user role carol ADMIRAL          # hands ownership to carol
+leviathan user passphrase carol            # new passphrase, logs carol out everywhere
 ```
 
 On an installed machine, prefix these with `sudo -u leviathan`.
@@ -148,6 +149,12 @@ On an installed machine, prefix these with `sudo -u leviathan`.
 
 There is exactly one Admiral. Ownership moves only with
 `leviathan user role <name> ADMIRAL`.
+
+In the dashboard you can only add, change, reset or delete accounts whose
+role is below yours: the Admiral manages Captains and down, a Captain
+manages Operators and down. Nobody changes their own role, and the
+Admiral's account is changed only on the machine, so a forgotten Admiral
+passphrase is fixed with `leviathan user passphrase`.
 
 ## Using the API
 
@@ -200,6 +207,21 @@ curl -b cookies -F file=@sodium.jar http://localhost:8080/api/servers/1/mods
 List and delete with GraphQL: `{ mods(serverId: "1") { name size } }` and
 `mutation { deleteMod(serverId: "1", name: "sodium.jar") }`. Minecraft needs
 Server type set to Fabric, Forge or NeoForge; Valheim needs BepInEx turned on.
+
+### Accounts
+
+```bash
+# Add a friend. The reply has a one-time passphrase to send them.
+curl -b cookies -H 'Content-Type: application/json' \
+  -d '{"query":"mutation { createUser(username: \"bob\", role: CREW) { user { id } passphrase } }"}' \
+  http://localhost:8080/graphql
+```
+
+`resetPassphrase(id: "3")` gives a new one-time passphrase and logs them
+out; `deleteUser(id: "3")` removes the account (their servers stay).
+Everyone can change their own with
+`changePassphrase(current: "...", newPassphrase: "...")`, which logs out
+every session, so log in again afterwards.
 
 ### Audit log
 

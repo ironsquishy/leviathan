@@ -62,6 +62,14 @@ var (
 	// ErrInvalidRole is returned for a role name that doesn't exist.
 	ErrInvalidRole = errors.New("unknown role")
 
+	// ErrOutranked means the target account's role, or the role being
+	// given, is the same as or above the user's own.
+	ErrOutranked = errors.New("you can only manage roles below your own")
+
+	// ErrAdmiralAccount means the action would reset or delete the
+	// Admiral's account, which only the machine's owner can do.
+	ErrAdmiralAccount = errors.New("the Admiral's account can only be changed on the machine: leviathan user passphrase <name>")
+
 	// ErrAdmiralRole means the change would add, remove or demote the
 	// Admiral. Ownership moves only from the machine, with the CLI.
 	ErrAdmiralRole = errors.New("the Admiral role can only be transferred with: leviathan user role <name> ADMIRAL")
@@ -81,6 +89,23 @@ func (r Role) Valid() bool {
 // Permissions returns what r allows. Unknown roles allow nothing.
 func (r Role) Permissions() []Permission {
 	return slices.Clone(rolePermissions[r]) // a copy, so callers can't edit the map's slice
+}
+
+// rank is r's place in Roles(): 0 for the Admiral, higher is weaker.
+// Unknown roles rank below everyone.
+func (r Role) rank() int {
+	if i := slices.Index(Roles(), r); i >= 0 {
+		return i
+	}
+
+	return len(Roles())
+}
+
+// Outranks reports whether r is strictly more powerful than other. A user
+// may only create, change or delete accounts their role outranks, so a
+// Captain can't touch another Captain.
+func (r Role) Outranks(other Role) bool {
+	return r.rank() < other.rank()
 }
 
 // Can reports whether r includes p.

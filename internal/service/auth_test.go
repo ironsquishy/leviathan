@@ -154,3 +154,36 @@ func TestUserContext(t *testing.T) {
 		t.Fatalf("UserFrom = %+v, %v", u, ok)
 	}
 }
+
+func TestSetPassword(t *testing.T) {
+	a, _ := newTestAuth(t)
+	rec := &fakeRecorder{}
+	a.WithAudit(rec)
+	ctx := context.Background()
+	if _, err := a.CreateUser(ctx, "owner", goodPassword, RoleAdmiral); err != nil {
+		t.Fatal(err)
+	}
+	token, _, _ := a.Login(ctx, "owner", goodPassword)
+	rec.entries = nil
+
+	const next = "a brand new passphrase"
+	if err := a.SetPassword(ctx, "owner", next); err != nil {
+		t.Fatalf("SetPassword: %v", err)
+	}
+	if _, _, err := a.Login(ctx, "owner", next); err != nil {
+		t.Errorf("new passphrase doesn't work: %v", err)
+	}
+	if _, err := a.Authenticate(ctx, token); !errors.Is(err, ErrUnauthenticated) {
+		t.Errorf("old session still works: %v", err)
+	}
+	if got := rec.summary()[0]; got != "user.passphrase_reset owner" {
+		t.Errorf("recorded %q", got)
+	}
+
+	if err := a.SetPassword(ctx, "owner", "short"); !errors.Is(err, ErrWeakPassword) {
+		t.Errorf("short: err = %v", err)
+	}
+	if err := a.SetPassword(ctx, "nobody", next); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("unknown user: err = %v", err)
+	}
+}

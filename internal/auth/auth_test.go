@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -70,5 +71,23 @@ func TestTokens(t *testing.T) {
 	}
 	if strings.Contains(HashToken(a), a) {
 		t.Fatal("hash contains the raw token")
+	}
+}
+
+func TestNewPassphrase(t *testing.T) {
+	pattern := regexp.MustCompile(`^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$`)
+	seen := map[string]bool{}
+	for range 100 {
+		p, err := NewPassphrase()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !pattern.MatchString(p) || strings.ContainsAny(p, "01ilo") {
+			t.Fatalf("passphrase %q has the wrong shape or look-alike letters", p)
+		}
+		if seen[p] {
+			t.Fatalf("passphrase %q came up twice", p)
+		}
+		seen[p] = true
 	}
 }

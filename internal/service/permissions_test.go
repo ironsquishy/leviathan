@@ -16,6 +16,16 @@ func (fakeStore) CountUsersWithRole(context.Context, string) (int, error) {
 	return 0, errNotUsed
 }
 
+func (fakeStore) CreateUser(context.Context, string, string, string) (int64, error) {
+	return 0, errNotUsed
+}
+func (fakeStore) UserCredentials(context.Context, string) (store.User, string, error) {
+	return store.User{}, "", errNotUsed
+}
+func (fakeStore) SetPasswordHash(context.Context, int64, string) error     { return errNotUsed }
+func (fakeStore) DeleteUser(context.Context, int64) error                  { return errNotUsed }
+func (fakeStore) DeleteUserSessions(context.Context, int64) (int64, error) { return 0, errNotUsed }
+
 // as returns a context logged in as a user with role.
 func as(role Role) context.Context {
 	return WithUser(context.Background(), User{ID: 1, Username: "someone", Role: role})

@@ -26,8 +26,11 @@ const (
 	ActionModUpload      Action = "mod.upload"
 	ActionModDelete      Action = "mod.delete"
 
-	ActionUserCreate Action = "user.create"
-	ActionUserRole   Action = "user.role"
+	ActionUserCreate           Action = "user.create"
+	ActionUserRole             Action = "user.role"
+	ActionUserDelete           Action = "user.delete"
+	ActionUserPassphraseReset  Action = "user.passphrase_reset"
+	ActionUserPassphraseChange Action = "user.passphrase_change"
 )
 
 // Actions returns every action, for the dashboard's filter list.
@@ -36,7 +39,8 @@ func Actions() []Action {
 		ActionLogin, ActionLoginFailed, ActionLogout,
 		ActionServerCreate, ActionServerDelete, ActionServerStart, ActionServerStop,
 		ActionServerSettings, ActionServerCommand, ActionModUpload, ActionModDelete,
-		ActionUserCreate, ActionUserRole,
+		ActionUserCreate, ActionUserRole, ActionUserDelete,
+		ActionUserPassphraseReset, ActionUserPassphraseChange,
 	}
 }
 

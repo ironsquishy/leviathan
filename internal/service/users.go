@@ -23,6 +23,11 @@ type userStore interface {
 	ListUsers(ctx context.Context) ([]store.User, error)
 	GetUser(ctx context.Context, id int64) (store.User, error)
 	SetUserRole(ctx context.Context, id int64, role string) error
+	CreateUser(ctx context.Context, username, passwordHash, role string) (int64, error)
+	UserCredentials(ctx context.Context, username string) (store.User, string, error)
+	SetPasswordHash(ctx context.Context, id int64, hash string) error
+	DeleteUser(ctx context.Context, id int64) error
+	DeleteUserSessions(ctx context.Context, userID int64) (int64, error)
 }
 
 // Users is the user-management service.
@@ -61,10 +66,12 @@ func (u *Users) List(ctx context.Context) ([]User, error) {
 }
 
 // SetRole changes a user's role and returns the updated user. It needs
-// users.manage (Admiral or Captain). Nobody can make or unmake the
-// Admiral here; that's ErrAdmiralRole.
+// users.manage (Admiral or Captain), and both the user's current role and
+// the new one must be below the caller's (ErrOutranked). Nobody can make
+// or unmake the Admiral here; that's ErrAdmiralRole.
 func (u *Users) SetRole(ctx context.Context, id int64, role Role) (User, error) {
-	if _, err := requirePermission(ctx, PermUsersManage); err != nil {
+	me, err := requirePermission(ctx, PermUsersManage)
+	if err != nil {
 		return User{}, err
 	}
 	if !role.Valid() {
@@ -80,6 +87,9 @@ func (u *Users) SetRole(ctx context.Context, id int64, role Role) (User, error) 
 	}
 	if Role(target.Role) == RoleAdmiral {
 		return User{}, ErrAdmiralRole
+	}
+	if !me.Role.Outranks(Role(target.Role)) || !me.Role.Outranks(role) {
+		return User{}, ErrOutranked
 	}
 
 	if err := u.store.SetUserRole(ctx, id, string(role)); err != nil {

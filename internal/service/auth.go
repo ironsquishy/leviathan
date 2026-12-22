@@ -37,6 +37,8 @@ type authStore interface {
 	CreateSession(ctx context.Context, tokenHash string, userID int64, now, expires time.Time) error
 	SessionUser(ctx context.Context, tokenHash string, now time.Time) (store.User, error)
 	DeleteSession(ctx context.Context, tokenHash string) error
+	SetPasswordHash(ctx context.Context, id int64, hash string) error
+	DeleteUserSessions(ctx context.Context, userID int64) (int64, error)
 }
 
 // Auth handles accounts, logging in and out, and checking sessions.
@@ -64,13 +66,12 @@ var dummyHash, _ = auth.HashPassword("leviathan-timing-equalizer")
 // CreateUser validates and stores a new account with the given role. Used
 // by the CLI today and by an admin screen later.
 func (a *Auth) CreateUser(ctx context.Context, username, password string, role Role) (User, error) {
-	username = strings.TrimSpace(username)
-	if username == "" || utf8.RuneCountInString(username) > 32 || strings.ContainsAny(username, " \t\n") {
-		return User{}, ErrInvalidUsername
+	username, err := checkUsername(username)
+	if err != nil {
+		return User{}, err
 	}
-
-	if utf8.RuneCountInString(password) < minPasswordLen {
-		return User{}, ErrWeakPassword
+	if err := checkPassword(password); err != nil {
+		return User{}, err
 	}
 	if !role.Valid() {
 		return User{}, ErrInvalidRole
@@ -162,4 +163,51 @@ func shorten(s string) string {
 
 func toUser(su store.User) User {
 	return User{ID: su.ID, Username: su.Username, Role: Role(su.Role), CreatedAt: su.CreatedAt}
+}
+
+// SetPassword sets username's password and logs them out everywhere. It
+// skips permission checks, so only the CLI calls it: it's the way back in
+// for an Admiral who forgot theirs.
+func (a *Auth) SetPassword(ctx context.Context, username, password string) error {
+	if err := checkPassword(password); err != nil {
+		return err
+	}
+	su, _, err := a.store.UserCredentials(ctx, username)
+	if err != nil {
+		return err // store.ErrNotFound for an unknown name
+	}
+
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		return err
+	}
+	if err := a.store.SetPasswordHash(ctx, su.ID, hash); err != nil {
+		return err
+	}
+	if _, err := a.store.DeleteUserSessions(ctx, su.ID); err != nil {
+		return err
+	}
+
+	a.audit.Record(ctx, Entry{Action: ActionUserPassphraseReset, Target: su.Username})
+	return nil
+}
+
+// checkUsername trims username and checks it's 1-32 characters with no
+// spaces.
+func checkUsername(username string) (string, error) {
+	username = strings.TrimSpace(username)
+
+	if username == "" || utf8.RuneCountInString(username) > 32 || strings.ContainsAny(username, " \t\n") {
+		return "", ErrInvalidUsername
+	}
+
+	return username, nil
+}
+
+// checkPassword enforces the minimum length.
+func checkPassword(password string) error {
+	if utf8.RuneCountInString(password) < minPasswordLen {
+		return ErrWeakPassword
+	}
+	return nil
 }

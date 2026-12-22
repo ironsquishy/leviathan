@@ -201,3 +201,31 @@ func (s *Store) TransferAdmiral(ctx context.Context, id int64) error {
 
 	return tx.Commit()
 }
+
+// SetPasswordHash replaces a user's password hash. It returns ErrNotFound
+// for an unknown id.
+func (s *Store) SetPasswordHash(ctx context.Context, id int64, hash string) error {
+	query := `UPDATE users SET password_hash = ? WHERE id = ?`
+
+	res, err := s.db.ExecContext(ctx, query, hash, id)
+	if err != nil {
+		return fmt.Errorf("set password: %w", err)
+	}
+
+	return mustAffectOne(res)
+}
+
+// DeleteUser removes a user. Their sessions go too (ON DELETE CASCADE);
+// servers they created and their audit entries stay, without the link.
+// It never deletes the Admiral: that returns ErrNotFound, like an unknown
+// id.
+func (s *Store) DeleteUser(ctx context.Context, id int64) error {
+	query := `DELETE FROM users WHERE id = ? AND role <> 'ADMIRAL'`
+
+	res, err := s.db.ExecContext(ctx, query, id)
+	if err != nil {
+		return fmt.Errorf("delete user: %w", err)
+	}
+
+	return mustAffectOne(res)
+}

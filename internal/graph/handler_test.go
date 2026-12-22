@@ -32,6 +32,24 @@ func (f fakeUsers) SetRole(ctx context.Context, id int64, role service.Role) (se
 	return service.User{ID: id, Username: "bob", Role: role}, nil
 }
 
+func (f fakeUsers) Create(ctx context.Context, username string, role service.Role) (service.NewAccount, error) {
+	if f.err != nil {
+		return service.NewAccount{}, f.err
+	}
+	return service.NewAccount{User: service.User{ID: 9, Username: username, Role: role}, Passphrase: "k7mq-x2pd-9tva-hn4e"}, nil
+}
+
+func (f fakeUsers) ResetPassphrase(ctx context.Context, id int64) (service.NewAccount, error) {
+	if f.err != nil {
+		return service.NewAccount{}, f.err
+	}
+	return service.NewAccount{User: service.User{ID: id, Username: "bob"}, Passphrase: "abcd-efgh-jkmn-pqrs"}, nil
+}
+
+func (f fakeUsers) Delete(ctx context.Context, id int64) error { return f.err }
+
+func (f fakeUsers) ChangePassphrase(ctx context.Context, current, next string) error { return f.err }
+
 // fakeServers satisfies serverService. It records the id it was asked
 // to start or stop.
 type fakeServers struct {
@@ -187,6 +205,37 @@ func TestQueries(t *testing.T) {
 			users:    fakeUsers{users: []service.User{alice}},
 			query:    `{ users { id username createdAt } }`,
 			wantData: `{"id":"7","username":"alice","createdAt":"2026-12-10T00:00:00Z"}`,
+		},
+		{
+			name:     "createUser returns the one-time passphrase",
+			ctx:      loggedIn,
+			query:    `mutation { createUser(username: "bob", role: CREW) { user { id username role } passphrase } }`,
+			wantData: `{"createUser":{"user":{"id":"9","username":"bob","role":"CREW"},"passphrase":"k7mq-x2pd-9tva-hn4e"}}`,
+		},
+		{
+			name:      "createUser refused",
+			ctx:       loggedIn,
+			users:     fakeUsers{err: service.ErrOutranked},
+			query:     `mutation { createUser(username: "bob", role: CAPTAIN) { passphrase } }`,
+			wantError: "below your own",
+		},
+		{
+			name:     "resetPassphrase",
+			ctx:      loggedIn,
+			query:    `mutation { resetPassphrase(id: "3") { user { id } passphrase } }`,
+			wantData: `{"resetPassphrase":{"user":{"id":"3"},"passphrase":"abcd-efgh-jkmn-pqrs"}}`,
+		},
+		{
+			name:      "deleteUser rejects a bad id",
+			ctx:       loggedIn,
+			query:     `mutation { deleteUser(id: "abc") }`,
+			wantError: "invalid id",
+		},
+		{
+			name:     "changePassphrase",
+			ctx:      loggedIn,
+			query:    `mutation { changePassphrase(current: "old one here!", newPassphrase: "a new long passphrase") }`,
+			wantData: `{"changePassphrase":true}`,
 		},
 		{
 			name:      "service error surfaces as GraphQL error",
