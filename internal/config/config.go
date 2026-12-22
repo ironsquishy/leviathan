@@ -25,6 +25,10 @@ const dbFileName = "leviathan.db"
 // modsDirName is the folder inside DataDir that holds mod files.
 const modsDirName = "mods"
 
+// secretKeyName is the file inside DataDir with the key that encrypts
+// secrets in the database, such as those for two-factor login.
+const secretKeyName = "secret.key"
+
 // gamesDirName is the folder inside DataDir for extra game templates.
 const gamesDirName = "games"
 
@@ -139,6 +143,11 @@ func (c Config) ModsDir() (string, error) {
 // (*.yaml) from at startup.
 func (c Config) GamesDir() string {
 	return filepath.Join(c.DataDir, gamesDirName)
+}
+
+// SecretKeyPath returns the full path to the encryption key file.
+func (c Config) SecretKeyPath() string {
+	return filepath.Join(c.DataDir, secretKeyName)
 }
 
 // DBPath returns the full path to the SQLite database file.

@@ -126,6 +126,18 @@ type SettingValue struct {
 type Subscription struct {
 }
 
+type TwoFactorSetup struct {
+	// The secret as text, for apps that can't scan.
+	Secret string `json:"secret"`
+	// An otpauth:// link holding the same secret. Draw it as a QR code in the browser; never send it to a QR website.
+	URI string `json:"uri"`
+}
+
+type TwoFactorStatus struct {
+	Enabled           bool `json:"enabled"`
+	RecoveryCodesLeft int  `json:"recoveryCodesLeft"`
+}
+
 type User struct {
 	ID       string `json:"id"`
 	Username string `json:"username"`

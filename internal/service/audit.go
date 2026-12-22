@@ -31,6 +31,9 @@ const (
 	ActionUserDelete           Action = "user.delete"
 	ActionUserPassphraseReset  Action = "user.passphrase_reset"
 	ActionUserPassphraseChange Action = "user.passphrase_change"
+
+	ActionTwoFactorEnable  Action = "2fa.enable"
+	ActionTwoFactorDisable Action = "2fa.disable"
 )
 
 // Actions returns every action, for the dashboard's filter list.
@@ -41,6 +44,7 @@ func Actions() []Action {
 		ActionServerSettings, ActionServerCommand, ActionModUpload, ActionModDelete,
 		ActionUserCreate, ActionUserRole, ActionUserDelete,
 		ActionUserPassphraseReset, ActionUserPassphraseChange,
+		ActionTwoFactorEnable, ActionTwoFactorDisable,
 	}
 }
 

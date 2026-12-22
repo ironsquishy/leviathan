@@ -47,11 +47,21 @@ type auditService interface {
 	List(ctx context.Context, f service.AuditFilter) ([]service.AuditEvent, error)
 }
 
+// twoFactorService is what the resolvers need for two-factor login.
+type twoFactorService interface {
+	Status(ctx context.Context) (service.TwoFactorStatus, error)
+	Begin(ctx context.Context, passphrase string) (service.TwoFactorSetup, error)
+	Confirm(ctx context.Context, code string) ([]string, error)
+	Disable(ctx context.Context, passphrase, code string) error
+}
+
 // Resolver holds the dependencies every resolver can use.
 type Resolver struct {
 	Users   userService
 	Servers serverService
 	Audit   auditService
+
+	TwoFactor twoFactorService
 }
 
 // errInvalidID is returned for an ID that isn't a positive number.

@@ -108,15 +108,8 @@ func (u *Users) ChangePassphrase(ctx context.Context, current, next string) erro
 		return err
 	}
 
-	_, hash, err := u.store.UserCredentials(ctx, me.Username)
-	if err != nil {
+	if err := verifyPassphrase(ctx, u.store, me, current); err != nil {
 		return err
-	}
-	if err := auth.VerifyPassword(current, hash); err != nil {
-		if errors.Is(err, auth.ErrMismatch) {
-			return ErrWrongPassphrase
-		}
-		return fmt.Errorf("verify passphrase: %w", err)
 	}
 
 	newHash, err := auth.HashPassword(next)
@@ -131,6 +124,29 @@ func (u *Users) ChangePassphrase(ctx context.Context, current, next string) erro
 	}
 
 	u.audit.Record(ctx, Entry{Action: ActionUserPassphraseChange, Target: me.Username})
+	return nil
+}
+
+// credentialStore looks up a password hash.
+type credentialStore interface {
+	UserCredentials(ctx context.Context, username string) (store.User, string, error)
+}
+
+// verifyPassphrase checks that passphrase is u's current one, and returns
+// ErrWrongPassphrase if not. Sensitive changes ask for it again, because a
+// session only proves someone logged in on this browser at some point.
+func verifyPassphrase(ctx context.Context, s credentialStore, u User, passphrase string) error {
+	_, hash, err := s.UserCredentials(ctx, u.Username)
+	if err != nil {
+		return err
+	}
+	err = auth.VerifyPassword(passphrase, hash)
+	if errors.Is(err, auth.ErrMismatch) {
+		return ErrWrongPassphrase
+	}
+	if err != nil {
+		return fmt.Errorf("verify passphrase: %w", err)
+	}
 	return nil
 }
 

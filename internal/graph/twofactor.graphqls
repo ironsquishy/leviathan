@@ -1,0 +1,34 @@
+extend type Query {
+  "Your own two-factor login status. Requires login."
+  twoFactor: TwoFactorStatus!
+}
+
+extend type Mutation {
+  """
+  Start setting up two-factor login for your own account. Show uri as a QR
+  code, and secret for typing in by hand. Nothing changes until
+  confirmTwoFactor. Starting again replaces an unfinished setup.
+  """
+  beginTwoFactor(passphrase: String!): TwoFactorSetup!
+
+  """
+  Finish the setup with a code from the authenticator app. Returns ten
+  recovery codes, which are never shown again.
+  """
+  confirmTwoFactor(code: String!): [String!]!
+
+  "Turn two-factor login off. code is from the app, or a recovery code."
+  disableTwoFactor(passphrase: String!, code: String!): Boolean!
+}
+
+type TwoFactorStatus {
+  enabled: Boolean!
+  recoveryCodesLeft: Int!
+}
+
+type TwoFactorSetup {
+  "The secret as text, for apps that can't scan."
+  secret: String!
+  "An otpauth:// link holding the same secret. Draw it as a QR code in the browser; never send it to a QR website."
+  uri: String!
+}

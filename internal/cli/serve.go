@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ironsquishy/leviathan/internal/auth"
 	"github.com/ironsquishy/leviathan/internal/config"
 	"github.com/ironsquishy/leviathan/internal/docker"
 	"github.com/ironsquishy/leviathan/internal/games"
@@ -80,6 +81,12 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 
 	defer db.Close()
 
+	// The key that encrypts two-factor secrets, created on the first start.
+	box, err := auth.OpenBox(cfg.SecretKeyPath())
+	if err != nil {
+		return err
+	}
+
 	// The audit log, and a daily clean-up of entries past AuditRetention.
 	audit := service.NewAudit(db)
 	go pruneAuditLog(ctx, audit, log)
@@ -124,6 +131,8 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 			Users:   service.NewUsers(db).WithAudit(audit),
 			Servers: servers,
 			Audit:   audit,
+
+			TwoFactor: service.NewTwoFactor(db, box).WithAudit(audit),
 		}, graph.Options{Dev: dev}),
 		// Browsers only send Secure cookies over HTTPS, so plain-http dev
 		// logins need this off. In production, put Leviathan behind HTTPS.

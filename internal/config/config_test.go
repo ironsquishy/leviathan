@@ -103,6 +103,13 @@ func TestDBPath(t *testing.T) {
 	}
 }
 
+func TestSecretKeyPath(t *testing.T) {
+	want := filepath.FromSlash("/var/lib/leviathan/secret.key")
+	if got := (Config{DataDir: "/var/lib/leviathan"}).SecretKeyPath(); got != want {
+		t.Fatalf("SecretKeyPath() = %q, want %q", got, want)
+	}
+}
+
 func TestModsDir(t *testing.T) {
 	got, err := Config{DataDir: "./data"}.ModsDir()
 	if err != nil {

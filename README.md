@@ -223,6 +223,20 @@ Everyone can change their own with
 `changePassphrase(current: "...", newPassphrase: "...")`, which logs out
 every session, so log in again afterwards.
 
+### Two-factor login
+
+Setup works now, but **login doesn't ask for the code yet**; that's the
+next step. Each user sets it up for their own account:
+
+1. `beginTwoFactor(passphrase: "...") { uri secret }`: show `uri` as a QR
+   code to scan, or type `secret` into an authenticator app.
+2. `confirmTwoFactor(code: "123456")`: returns ten recovery codes, shown
+   once. Keep them somewhere safe.
+
+`twoFactor { enabled recoveryCodesLeft }` shows the status, and
+`disableTwoFactor(passphrase: "...", code: "...")` turns it off with a code
+from the app or a recovery code.
+
 ### Audit log
 
 ```bash
@@ -253,6 +267,7 @@ data_dir = "/var/lib/leviathan"
 ```
 
 Inside the data folder: `leviathan.db` (accounts, servers, settings),
+`secret.key` (encrypts two-factor secrets; back it up with the database),
 `mods/<server>/` (mod files) and `games/` (extra game templates).
 
 ## Adding a game
