@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/ironsquishy/leviathan/internal/docker"
 	"github.com/ironsquishy/leviathan/internal/games"
 	"github.com/ironsquishy/leviathan/internal/graph/model"
 	"github.com/ironsquishy/leviathan/internal/hoststats"
@@ -41,6 +42,7 @@ type serverService interface {
 	Delete(ctx context.Context, id int64, deleteData bool) error
 	Logs(ctx context.Context, id int64, tail int) (<-chan string, error)
 	SendCommand(ctx context.Context, id int64, command string) (string, error)
+	Stats(ctx context.Context, id int64) (<-chan docker.Stats, error)
 }
 
 // auditService is what the resolvers need from the audit log.
@@ -75,6 +77,32 @@ type Resolver struct {
 
 // errInvalidID is returned for an ID that isn't a positive number.
 var errInvalidID = errors.New("invalid id")
+
+// mapStream returns a channel with every value from in, converted. It's
+// for subscriptions: the service sends its own type, gqlgen needs the
+// GraphQL one. It ends when in closes or ctx is cancelled.
+func mapStream[In, Out any](ctx context.Context, in <-chan In, convert func(In) Out) <-chan Out {
+	out := make(chan Out)
+	go func() {
+		defer close(out)
+		for {
+			select {
+			case v, open := <-in:
+				if !open {
+					return
+				}
+				select {
+				case out <- convert(v):
+				case <-ctx.Done():
+					return
+				}
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return out
+}
 
 // parseID turns a GraphQL ID (always a string) into a database id.
 func parseID(id string) (int64, error) {
@@ -170,6 +198,19 @@ func toModelGame(t games.Template) *model.Game {
 		HasMods:    t.ModsPath != "",
 		ModsHelp:   t.ModsHelp,
 		Settings:   settings,
+	}
+}
+
+// toModelServerStats converts one measurement of a game server.
+func toModelServerStats(s docker.Stats) *model.ServerStats {
+	return &model.ServerStats{
+		At:              s.At.UTC().Format(time.RFC3339),
+		CPUCores:        s.CPUCores,
+		MemoryUsed:      float64(s.MemoryUsed),
+		NetworkReceived: s.NetReceived,
+		NetworkSent:     s.NetSent,
+		DiskRead:        s.DiskRead,
+		DiskWritten:     s.DiskWritten,
 	}
 }
 

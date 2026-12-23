@@ -161,14 +161,25 @@ type ComplexityRoot struct {
 		Version func(childComplexity int) int
 	}
 
+	ServerStats struct {
+		At              func(childComplexity int) int
+		CPUCores        func(childComplexity int) int
+		DiskRead        func(childComplexity int) int
+		DiskWritten     func(childComplexity int) int
+		MemoryUsed      func(childComplexity int) int
+		NetworkReceived func(childComplexity int) int
+		NetworkSent     func(childComplexity int) int
+	}
+
 	SettingValue struct {
 		Key   func(childComplexity int) int
 		Value func(childComplexity int) int
 	}
 
 	Subscription struct {
-		HostStats  func(childComplexity int) int
-		ServerLogs func(childComplexity int, id string, tail int) int
+		HostStats   func(childComplexity int) int
+		ServerLogs  func(childComplexity int, id string, tail int) int
+		ServerStats func(childComplexity int, id string) int
 	}
 
 	TwoFactorSetup struct {
@@ -228,6 +239,7 @@ type QueryResolver interface {
 type SubscriptionResolver interface {
 	ServerLogs(ctx context.Context, id string, tail int) (<-chan string, error)
 	HostStats(ctx context.Context) (<-chan *model.HostStats, error)
+	ServerStats(ctx context.Context, id string) (<-chan *model.ServerStats, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -868,6 +880,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.ServerInfo.Version(childComplexity), true
 
+	case "ServerStats.at":
+		if e.ComplexityRoot.ServerStats.At == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerStats.At(childComplexity), true
+	case "ServerStats.cpuCores":
+		if e.ComplexityRoot.ServerStats.CPUCores == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerStats.CPUCores(childComplexity), true
+	case "ServerStats.diskRead":
+		if e.ComplexityRoot.ServerStats.DiskRead == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerStats.DiskRead(childComplexity), true
+	case "ServerStats.diskWritten":
+		if e.ComplexityRoot.ServerStats.DiskWritten == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerStats.DiskWritten(childComplexity), true
+	case "ServerStats.memoryUsed":
+		if e.ComplexityRoot.ServerStats.MemoryUsed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerStats.MemoryUsed(childComplexity), true
+	case "ServerStats.networkReceived":
+		if e.ComplexityRoot.ServerStats.NetworkReceived == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerStats.NetworkReceived(childComplexity), true
+	case "ServerStats.networkSent":
+		if e.ComplexityRoot.ServerStats.NetworkSent == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerStats.NetworkSent(childComplexity), true
+
 	case "SettingValue.key":
 		if e.ComplexityRoot.SettingValue.Key == nil {
 			break
@@ -898,6 +953,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.ServerLogs(childComplexity, args["id"].(string), args["tail"].(int)), true
+	case "Subscription.serverStats":
+		if e.ComplexityRoot.Subscription.ServerStats == nil {
+			break
+		}
+
+		args, err := ec.field_Subscription_serverStats_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Subscription.ServerStats(childComplexity, args["id"].(string)), true
 
 	case "TwoFactorSetup.secret":
 		if e.ComplexityRoot.TwoFactorSetup.Secret == nil {
@@ -1059,7 +1125,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "accounts.graphqls" "audit.graphqls" "console.graphqls" "games.graphqls" "host.graphqls" "mods.graphqls" "schema.graphqls" "servers.graphqls" "twofactor.graphqls"
+//go:embed "accounts.graphqls" "audit.graphqls" "console.graphqls" "games.graphqls" "host.graphqls" "mods.graphqls" "schema.graphqls" "servers.graphqls" "serverstats.graphqls" "twofactor.graphqls"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -1079,6 +1145,7 @@ var sources = []*ast.Source{
 	{Name: "mods.graphqls", Input: sourceData("mods.graphqls"), BuiltIn: false},
 	{Name: "schema.graphqls", Input: sourceData("schema.graphqls"), BuiltIn: false},
 	{Name: "servers.graphqls", Input: sourceData("servers.graphqls"), BuiltIn: false},
+	{Name: "serverstats.graphqls", Input: sourceData("serverstats.graphqls"), BuiltIn: false},
 	{Name: "twofactor.graphqls", Input: sourceData("twofactor.graphqls"), BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
@@ -1265,6 +1332,26 @@ func (ec *executionContext) childFields_ServerInfo(ctx context.Context, field gr
 		return ec.fieldContext_ServerInfo_builtAt(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ServerInfo", field.Name)
+}
+
+func (ec *executionContext) childFields_ServerStats(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "at":
+		return ec.fieldContext_ServerStats_at(ctx, field)
+	case "cpuCores":
+		return ec.fieldContext_ServerStats_cpuCores(ctx, field)
+	case "memoryUsed":
+		return ec.fieldContext_ServerStats_memoryUsed(ctx, field)
+	case "networkReceived":
+		return ec.fieldContext_ServerStats_networkReceived(ctx, field)
+	case "networkSent":
+		return ec.fieldContext_ServerStats_networkSent(ctx, field)
+	case "diskRead":
+		return ec.fieldContext_ServerStats_diskRead(ctx, field)
+	case "diskWritten":
+		return ec.fieldContext_ServerStats_diskWritten(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ServerStats", field.Name)
 }
 
 func (ec *executionContext) childFields_SettingValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -1788,6 +1875,20 @@ func (ec *executionContext) field_Subscription_serverLogs_args(ctx context.Conte
 		return nil, err
 	}
 	args["tail"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Subscription_serverStats_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
 	return args, nil
 }
 
@@ -4416,6 +4517,167 @@ func (ec *executionContext) fieldContext_ServerInfo_builtAt(_ context.Context, f
 	return graphql.NewScalarFieldContext("ServerInfo", field, false, false, "String")
 }
 
+func (ec *executionContext) _ServerStats_at(ctx context.Context, field graphql.CollectedField, obj *model.ServerStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerStats_at(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.At, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerStats_at(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerStats", field, false, false, "String")
+}
+
+func (ec *executionContext) _ServerStats_cpuCores(ctx context.Context, field graphql.CollectedField, obj *model.ServerStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerStats_cpuCores(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CPUCores, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerStats_cpuCores(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerStats_memoryUsed(ctx context.Context, field graphql.CollectedField, obj *model.ServerStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerStats_memoryUsed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MemoryUsed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerStats_memoryUsed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerStats_networkReceived(ctx context.Context, field graphql.CollectedField, obj *model.ServerStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerStats_networkReceived(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NetworkReceived, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerStats_networkReceived(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerStats_networkSent(ctx context.Context, field graphql.CollectedField, obj *model.ServerStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerStats_networkSent(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NetworkSent, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerStats_networkSent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerStats_diskRead(ctx context.Context, field graphql.CollectedField, obj *model.ServerStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerStats_diskRead(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DiskRead, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerStats_diskRead(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerStats_diskWritten(ctx context.Context, field graphql.CollectedField, obj *model.ServerStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerStats_diskWritten(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DiskWritten, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerStats_diskWritten(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerStats", field, false, false, "Float")
+}
+
 func (ec *executionContext) _SettingValue_key(ctx context.Context, field graphql.CollectedField, obj *model.SettingValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -4534,6 +4796,50 @@ func (ec *executionContext) fieldContext_Subscription_hostStats(_ context.Contex
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_HostStats(ctx, field)
 		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Subscription_serverStats(ctx context.Context, field graphql.CollectedField) (ret func(ctx context.Context) graphql.Marshaler) {
+	return graphql.ResolveFieldStream(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Subscription_serverStats(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Subscription().ServerStats(ctx, fc.Args["id"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.ServerStats) graphql.Marshaler {
+			return ec.marshalNServerStats2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐServerStats(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Subscription_serverStats(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Subscription",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ServerStats(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Subscription_serverStats_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -6774,6 +7080,69 @@ func (ec *executionContext) _ServerInfo(ctx context.Context, sel ast.SelectionSe
 	return out
 }
 
+var serverStatsImplementors = []string{"ServerStats"}
+
+func (ec *executionContext) _ServerStats(ctx context.Context, sel ast.SelectionSet, obj *model.ServerStats) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, serverStatsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ServerStats")
+		case "at":
+			out.Values[i] = ec._ServerStats_at(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cpuCores":
+			out.Values[i] = ec._ServerStats_cpuCores(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "memoryUsed":
+			out.Values[i] = ec._ServerStats_memoryUsed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "networkReceived":
+			out.Values[i] = ec._ServerStats_networkReceived(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "networkSent":
+			out.Values[i] = ec._ServerStats_networkSent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "diskRead":
+			out.Values[i] = ec._ServerStats_diskRead(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "diskWritten":
+			out.Values[i] = ec._ServerStats_diskWritten(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var settingValueImplementors = []string{"SettingValue"}
 
 func (ec *executionContext) _SettingValue(ctx context.Context, sel ast.SelectionSet, obj *model.SettingValue) graphql.Marshaler {
@@ -6829,6 +7198,8 @@ func (ec *executionContext) _Subscription(ctx context.Context, sel ast.Selection
 		return ec._Subscription_serverLogs(ctx, fields[0])
 	case "hostStats":
 		return ec._Subscription_hostStats(ctx, fields[0])
+	case "serverStats":
+		return ec._Subscription_serverStats(ctx, fields[0])
 	default:
 		panic("unknown field " + strconv.Quote(fields[0].Name))
 	}
@@ -7602,6 +7973,14 @@ func (ec *executionContext) marshalNServerInfo2ᚖgithubᚗcomᚋironsquishyᚋl
 		return graphql.Null
 	}
 	return ec._ServerInfo(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNServerStats2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐServerStats(ctx context.Context, sel ast.SelectionSet, v *model.ServerStats) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "ServerStats!")
+		return graphql.Null
+	}
+	return ec._ServerStats(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNServerStatus2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐServerStatus(ctx context.Context, v any) (model.ServerStatus, error) {

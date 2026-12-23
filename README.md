@@ -26,6 +26,8 @@ them, each with only the permissions you give them.
   change, with who, when and from which IP. Kept 90 days.
 - **Host stats:** live CPU, memory, disk and network use of the machine, for
   Operators and up.
+- **Server stats:** live CPU, memory, network and disk use of each game
+  server, for everyone.
 - **One-line install:** a single static binary plus a systemd service.
 
 ## Install
@@ -141,7 +143,7 @@ On an installed machine, prefix these with `sudo -u leviathan`.
 
 | Permission | Admiral | Captain | Operator | Crew | Visitor |
 | --- | :-: | :-: | :-: | :-: | :-: |
-| View servers and logs | ✓ | ✓ | ✓ | ✓ | ✓ |
+| View servers, logs and stats | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Start and stop | ✓ | ✓ | ✓ | ✓ | |
 | Console commands | ✓ | ✓ | ✓ | | |
 | Change settings | ✓ | ✓ | | | |
@@ -273,6 +275,16 @@ Measured every 5 seconds. `hostHistory` returns the last hour, and the
 `hostStats` subscription sends each new sample. Sizes are in bytes, network
 in bytes per second. The disk is the one that holds the data folder; Docker
 may keep game data on another one.
+
+### Server stats
+
+```graphql
+# What one running server uses, about once a second (every role)
+subscription { serverStats(id: "1") { cpuCores memoryUsed networkSent diskWritten } }
+```
+
+`cpuCores` counts busy cores: 1.5 means one and a half. The stream ends
+when the server stops.
 
 ## Configuration
 

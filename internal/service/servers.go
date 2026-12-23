@@ -89,6 +89,7 @@ type containers interface {
 	ManagedContainers(ctx context.Context) ([]docker.ManagedContainer, error)
 	LogLines(ctx context.Context, id string, tail int) (<-chan string, error)
 	Exec(ctx context.Context, id string, cmd []string) (string, error)
+	WatchStats(ctx context.Context, id string) (<-chan docker.Stats, error)
 }
 
 type Servers struct {

@@ -60,6 +60,7 @@ func TestServerPermissions(t *testing.T) {
 	}{
 		{"list", func(ctx context.Context, svc *Servers) error { _, err := svc.List(ctx); return err }, everyone},
 		{"logs", func(ctx context.Context, svc *Servers) error { _, err := svc.Logs(ctx, 1, 0); return err }, everyone},
+		{"stats", func(ctx context.Context, svc *Servers) error { _, err := svc.Stats(ctx, 1); return err }, everyone},
 		{"start", func(ctx context.Context, svc *Servers) error { _, err := svc.Start(ctx, 1); return err }, []Role{RoleAdmiral, RoleCaptain, RoleOperator, RoleCrew}},
 		{"command", func(ctx context.Context, svc *Servers) error { _, err := svc.SendCommand(ctx, 1, "list"); return err }, []Role{RoleAdmiral, RoleCaptain, RoleOperator}},
 		{"create", func(ctx context.Context, svc *Servers) error {

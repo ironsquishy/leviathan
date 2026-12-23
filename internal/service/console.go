@@ -79,15 +79,8 @@ func (s *Servers) SendCommand(ctx context.Context, id int64, command string) (st
 		return "", ErrNoConsole
 	}
 
-	state, err := s.docker.ContainerState(ctx, r.ContainerID)
-	if errors.Is(err, docker.ErrNotFound) {
-		return "", fmt.Errorf("%s: %w", r.Name, ErrContainerMissing)
-	}
-	if err != nil {
+	if err := s.requireRunning(ctx, r); err != nil {
 		return "", err
-	}
-	if statusFromDocker(state) != StatusRunning {
-		return "", ErrNotRunning
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, commandTimeout)

@@ -1,0 +1,21 @@
+extend type Subscription {
+  """
+  What a running server uses, about once a second. The first one takes a
+  second or two. Ends when the server stops, so subscribe again after a
+  start. Needs server.view, which every role has.
+  """
+  serverStats(id: ID!): ServerStats!
+}
+
+"One measurement of a game server. Sizes are in bytes, speeds in bytes per second."
+type ServerStats {
+  "When it was measured, RFC 3339 in UTC."
+  at: String!
+  "CPU cores in use: 0.5 is half a core, 2 is two full ones. hostStats.cpuCount says how many there are."
+  cpuCores: Float!
+  memoryUsed: Float!
+  networkReceived: Float!
+  networkSent: Float!
+  diskRead: Float!
+  diskWritten: Float!
+}

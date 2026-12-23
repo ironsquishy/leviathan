@@ -138,6 +138,19 @@ type ServerInfo struct {
 	BuiltAt string `json:"builtAt"`
 }
 
+// One measurement of a game server. Sizes are in bytes, speeds in bytes per second.
+type ServerStats struct {
+	// When it was measured, RFC 3339 in UTC.
+	At string `json:"at"`
+	// CPU cores in use: 0.5 is half a core, 2 is two full ones. hostStats.cpuCount says how many there are.
+	CPUCores        float64 `json:"cpuCores"`
+	MemoryUsed      float64 `json:"memoryUsed"`
+	NetworkReceived float64 `json:"networkReceived"`
+	NetworkSent     float64 `json:"networkSent"`
+	DiskRead        float64 `json:"diskRead"`
+	DiskWritten     float64 `json:"diskWritten"`
+}
+
 type SettingInput struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`

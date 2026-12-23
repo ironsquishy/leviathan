@@ -43,18 +43,5 @@ func (r *subscriptionResolver) HostStats(ctx context.Context) (<-chan *model.Hos
 		return nil, err
 	}
 
-	// Pass each sample on as the GraphQL type. The loop ends when Watch
-	// closes its channel, which it does when the browser disconnects.
-	out := make(chan *model.HostStats)
-	go func() {
-		defer close(out)
-		for s := range samples {
-			select {
-			case out <- toModelHostStats(s):
-			case <-ctx.Done():
-				return
-			}
-		}
-	}()
-	return out, nil
+	return mapStream(ctx, samples, toModelHostStats), nil
 }
