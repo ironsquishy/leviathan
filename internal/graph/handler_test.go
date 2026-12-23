@@ -306,7 +306,7 @@ func TestQueries(t *testing.T) {
 			name:     "me shows role and permissions",
 			ctx:      loggedIn,
 			query:    `{ me { role permissions } }`,
-			wantData: `{"me":{"role":"OPERATOR","permissions":["server.view","server.control","server.console","users.view"]}}`,
+			wantData: `{"me":{"role":"OPERATOR","permissions":["server.view","server.control","server.console","users.view","host.view"]}}`,
 		},
 		{
 			name:     "roles",

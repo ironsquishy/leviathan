@@ -81,6 +81,25 @@ type ComplexityRoot struct {
 		Type     func(childComplexity int) int
 	}
 
+	HostStats struct {
+		At              func(childComplexity int) int
+		CPUCount        func(childComplexity int) int
+		CPUPercent      func(childComplexity int) int
+		DiskFree        func(childComplexity int) int
+		DiskTotal       func(childComplexity int) int
+		DiskUsed        func(childComplexity int) int
+		Load1           func(childComplexity int) int
+		Load15          func(childComplexity int) int
+		Load5           func(childComplexity int) int
+		MemoryTotal     func(childComplexity int) int
+		MemoryUsed      func(childComplexity int) int
+		NetworkReceived func(childComplexity int) int
+		NetworkSent     func(childComplexity int) int
+		SwapTotal       func(childComplexity int) int
+		SwapUsed        func(childComplexity int) int
+		UptimeSeconds   func(childComplexity int) int
+	}
+
 	ModFile struct {
 		ModifiedAt func(childComplexity int) int
 		Name       func(childComplexity int) int
@@ -120,6 +139,8 @@ type ComplexityRoot struct {
 		AuditActions func(childComplexity int) int
 		AuditLog     func(childComplexity int, limit *int, before *string, action *string, actor *string) int
 		Games        func(childComplexity int) int
+		HostHistory  func(childComplexity int) int
+		HostStats    func(childComplexity int) int
 		Me           func(childComplexity int) int
 		Mods         func(childComplexity int, serverID string) int
 		Roles        func(childComplexity int) int
@@ -146,6 +167,7 @@ type ComplexityRoot struct {
 	}
 
 	Subscription struct {
+		HostStats  func(childComplexity int) int
 		ServerLogs func(childComplexity int, id string, tail int) int
 	}
 
@@ -197,12 +219,15 @@ type QueryResolver interface {
 	AuditLog(ctx context.Context, limit *int, before *string, action *string, actor *string) ([]*model.AuditEvent, error)
 	AuditActions(ctx context.Context) ([]string, error)
 	Games(ctx context.Context) ([]*model.Game, error)
+	HostStats(ctx context.Context) (*model.HostStats, error)
+	HostHistory(ctx context.Context) ([]*model.HostStats, error)
 	Mods(ctx context.Context, serverID string) ([]*model.ModFile, error)
 	Servers(ctx context.Context) ([]*model.GameServer, error)
 	TwoFactor(ctx context.Context) (*model.TwoFactorStatus, error)
 }
 type SubscriptionResolver interface {
 	ServerLogs(ctx context.Context, id string, tail int) (<-chan string, error)
+	HostStats(ctx context.Context) (<-chan *model.HostStats, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -412,6 +437,103 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.GameSetting.Type(childComplexity), true
+
+	case "HostStats.at":
+		if e.ComplexityRoot.HostStats.At == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.At(childComplexity), true
+	case "HostStats.cpuCount":
+		if e.ComplexityRoot.HostStats.CPUCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.CPUCount(childComplexity), true
+	case "HostStats.cpuPercent":
+		if e.ComplexityRoot.HostStats.CPUPercent == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.CPUPercent(childComplexity), true
+	case "HostStats.diskFree":
+		if e.ComplexityRoot.HostStats.DiskFree == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.DiskFree(childComplexity), true
+	case "HostStats.diskTotal":
+		if e.ComplexityRoot.HostStats.DiskTotal == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.DiskTotal(childComplexity), true
+	case "HostStats.diskUsed":
+		if e.ComplexityRoot.HostStats.DiskUsed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.DiskUsed(childComplexity), true
+	case "HostStats.load1":
+		if e.ComplexityRoot.HostStats.Load1 == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.Load1(childComplexity), true
+	case "HostStats.load15":
+		if e.ComplexityRoot.HostStats.Load15 == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.Load15(childComplexity), true
+	case "HostStats.load5":
+		if e.ComplexityRoot.HostStats.Load5 == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.Load5(childComplexity), true
+	case "HostStats.memoryTotal":
+		if e.ComplexityRoot.HostStats.MemoryTotal == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.MemoryTotal(childComplexity), true
+	case "HostStats.memoryUsed":
+		if e.ComplexityRoot.HostStats.MemoryUsed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.MemoryUsed(childComplexity), true
+	case "HostStats.networkReceived":
+		if e.ComplexityRoot.HostStats.NetworkReceived == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.NetworkReceived(childComplexity), true
+	case "HostStats.networkSent":
+		if e.ComplexityRoot.HostStats.NetworkSent == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.NetworkSent(childComplexity), true
+	case "HostStats.swapTotal":
+		if e.ComplexityRoot.HostStats.SwapTotal == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.SwapTotal(childComplexity), true
+	case "HostStats.swapUsed":
+		if e.ComplexityRoot.HostStats.SwapUsed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.SwapUsed(childComplexity), true
+	case "HostStats.uptimeSeconds":
+		if e.ComplexityRoot.HostStats.UptimeSeconds == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostStats.UptimeSeconds(childComplexity), true
 
 	case "ModFile.modifiedAt":
 		if e.ComplexityRoot.ModFile.ModifiedAt == nil {
@@ -653,6 +775,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Games(childComplexity), true
+	case "Query.hostHistory":
+		if e.ComplexityRoot.Query.HostHistory == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.HostHistory(childComplexity), true
+	case "Query.hostStats":
+		if e.ComplexityRoot.Query.HostStats == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.HostStats(childComplexity), true
 
 	case "Query.me":
 		if e.ComplexityRoot.Query.Me == nil {
@@ -747,6 +881,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.SettingValue.Value(childComplexity), true
 
+	case "Subscription.hostStats":
+		if e.ComplexityRoot.Subscription.HostStats == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Subscription.HostStats(childComplexity), true
 	case "Subscription.serverLogs":
 		if e.ComplexityRoot.Subscription.ServerLogs == nil {
 			break
@@ -919,7 +1059,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "accounts.graphqls" "audit.graphqls" "console.graphqls" "games.graphqls" "mods.graphqls" "schema.graphqls" "servers.graphqls" "twofactor.graphqls"
+//go:embed "accounts.graphqls" "audit.graphqls" "console.graphqls" "games.graphqls" "host.graphqls" "mods.graphqls" "schema.graphqls" "servers.graphqls" "twofactor.graphqls"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -935,6 +1075,7 @@ var sources = []*ast.Source{
 	{Name: "audit.graphqls", Input: sourceData("audit.graphqls"), BuiltIn: false},
 	{Name: "console.graphqls", Input: sourceData("console.graphqls"), BuiltIn: false},
 	{Name: "games.graphqls", Input: sourceData("games.graphqls"), BuiltIn: false},
+	{Name: "host.graphqls", Input: sourceData("host.graphqls"), BuiltIn: false},
 	{Name: "mods.graphqls", Input: sourceData("mods.graphqls"), BuiltIn: false},
 	{Name: "schema.graphqls", Input: sourceData("schema.graphqls"), BuiltIn: false},
 	{Name: "servers.graphqls", Input: sourceData("servers.graphqls"), BuiltIn: false},
@@ -1030,6 +1171,44 @@ func (ec *executionContext) childFields_GameSetting(ctx context.Context, field g
 		return ec.fieldContext_GameSetting_max(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type GameSetting", field.Name)
+}
+
+func (ec *executionContext) childFields_HostStats(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "at":
+		return ec.fieldContext_HostStats_at(ctx, field)
+	case "cpuPercent":
+		return ec.fieldContext_HostStats_cpuPercent(ctx, field)
+	case "cpuCount":
+		return ec.fieldContext_HostStats_cpuCount(ctx, field)
+	case "load1":
+		return ec.fieldContext_HostStats_load1(ctx, field)
+	case "load5":
+		return ec.fieldContext_HostStats_load5(ctx, field)
+	case "load15":
+		return ec.fieldContext_HostStats_load15(ctx, field)
+	case "memoryTotal":
+		return ec.fieldContext_HostStats_memoryTotal(ctx, field)
+	case "memoryUsed":
+		return ec.fieldContext_HostStats_memoryUsed(ctx, field)
+	case "swapTotal":
+		return ec.fieldContext_HostStats_swapTotal(ctx, field)
+	case "swapUsed":
+		return ec.fieldContext_HostStats_swapUsed(ctx, field)
+	case "diskTotal":
+		return ec.fieldContext_HostStats_diskTotal(ctx, field)
+	case "diskUsed":
+		return ec.fieldContext_HostStats_diskUsed(ctx, field)
+	case "diskFree":
+		return ec.fieldContext_HostStats_diskFree(ctx, field)
+	case "networkReceived":
+		return ec.fieldContext_HostStats_networkReceived(ctx, field)
+	case "networkSent":
+		return ec.fieldContext_HostStats_networkSent(ctx, field)
+	case "uptimeSeconds":
+		return ec.fieldContext_HostStats_uptimeSeconds(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type HostStats", field.Name)
 }
 
 func (ec *executionContext) childFields_ModFile(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -2426,6 +2605,374 @@ func (ec *executionContext) fieldContext_GameSetting_max(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "Int")
 }
 
+func (ec *executionContext) _HostStats_at(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_at(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.At, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_at(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "String")
+}
+
+func (ec *executionContext) _HostStats_cpuPercent(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_cpuPercent(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CPUPercent, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_cpuPercent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_cpuCount(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_cpuCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CPUCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_cpuCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Int")
+}
+
+func (ec *executionContext) _HostStats_load1(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_load1(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Load1, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_load1(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_load5(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_load5(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Load5, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_load5(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_load15(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_load15(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Load15, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_load15(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_memoryTotal(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_memoryTotal(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MemoryTotal, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_memoryTotal(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_memoryUsed(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_memoryUsed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MemoryUsed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_memoryUsed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_swapTotal(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_swapTotal(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SwapTotal, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_swapTotal(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_swapUsed(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_swapUsed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SwapUsed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_swapUsed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_diskTotal(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_diskTotal(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DiskTotal, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_diskTotal(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_diskUsed(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_diskUsed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DiskUsed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_diskUsed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_diskFree(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_diskFree(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DiskFree, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_diskFree(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_networkReceived(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_networkReceived(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NetworkReceived, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_networkReceived(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_networkSent(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_networkSent(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NetworkSent, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_networkSent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostStats_uptimeSeconds(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostStats_uptimeSeconds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.UptimeSeconds, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostStats_uptimeSeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Int")
+}
+
 func (ec *executionContext) _ModFile_name(ctx context.Context, field graphql.CollectedField, obj *model.ModFile) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -3506,6 +4053,70 @@ func (ec *executionContext) fieldContext_Query_games(_ context.Context, field gr
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_hostStats(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_hostStats(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().HostStats(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.HostStats) graphql.Marshaler {
+			return ec.marshalNHostStats2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostStats(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_hostStats(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_HostStats(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_hostHistory(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_hostHistory(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().HostHistory(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.HostStats) graphql.Marshaler {
+			return ec.marshalNHostStats2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostStatsᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_hostHistory(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_HostStats(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_mods(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -3891,6 +4502,38 @@ func (ec *executionContext) fieldContext_Subscription_serverLogs(ctx context.Con
 	if fc.Args, err = ec.field_Subscription_serverLogs_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Subscription_hostStats(ctx context.Context, field graphql.CollectedField) (ret func(ctx context.Context) graphql.Marshaler) {
+	return graphql.ResolveFieldStream(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Subscription_hostStats(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Subscription().HostStats(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.HostStats) graphql.Marshaler {
+			return ec.marshalNHostStats2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostStats(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Subscription_hostStats(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Subscription",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_HostStats(ctx, field)
+		},
 	}
 	return fc, nil
 }
@@ -5555,6 +6198,114 @@ func (ec *executionContext) _GameSetting(ctx context.Context, sel ast.SelectionS
 	return out
 }
 
+var hostStatsImplementors = []string{"HostStats"}
+
+func (ec *executionContext) _HostStats(ctx context.Context, sel ast.SelectionSet, obj *model.HostStats) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, hostStatsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("HostStats")
+		case "at":
+			out.Values[i] = ec._HostStats_at(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cpuPercent":
+			out.Values[i] = ec._HostStats_cpuPercent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cpuCount":
+			out.Values[i] = ec._HostStats_cpuCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "load1":
+			out.Values[i] = ec._HostStats_load1(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "load5":
+			out.Values[i] = ec._HostStats_load5(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "load15":
+			out.Values[i] = ec._HostStats_load15(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "memoryTotal":
+			out.Values[i] = ec._HostStats_memoryTotal(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "memoryUsed":
+			out.Values[i] = ec._HostStats_memoryUsed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "swapTotal":
+			out.Values[i] = ec._HostStats_swapTotal(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "swapUsed":
+			out.Values[i] = ec._HostStats_swapUsed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "diskTotal":
+			out.Values[i] = ec._HostStats_diskTotal(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "diskUsed":
+			out.Values[i] = ec._HostStats_diskUsed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "diskFree":
+			out.Values[i] = ec._HostStats_diskFree(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "networkReceived":
+			out.Values[i] = ec._HostStats_networkReceived(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "networkSent":
+			out.Values[i] = ec._HostStats_networkSent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "uptimeSeconds":
+			out.Values[i] = ec._HostStats_uptimeSeconds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var modFileImplementors = []string{"ModFile"}
 
 func (ec *executionContext) _ModFile(ctx context.Context, sel ast.SelectionSet, obj *model.ModFile) graphql.Marshaler {
@@ -5881,6 +6632,18 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_games(ctx, field)
 				})
+		case "hostStats":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_hostStats(ctx, field)
+				})
+		case "hostHistory":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_hostHistory(ctx, field)
+				})
 		case "mods":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, true,
@@ -6064,6 +6827,8 @@ func (ec *executionContext) _Subscription(ctx context.Context, sel ast.Selection
 	switch fields[0].Name {
 	case "serverLogs":
 		return ec._Subscription_serverLogs(ctx, fields[0])
+	case "hostStats":
+		return ec._Subscription_hostStats(ctx, fields[0])
 	default:
 		panic("unknown field " + strconv.Quote(fields[0].Name))
 	}
@@ -6603,6 +7368,20 @@ func (ec *executionContext) unmarshalNCreateServerInput2githubᚗcomᚋironsquis
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v any) (float64, error) {
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.SelectionSet, v float64) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalFloatContext(v)
+	if res == graphql.Null {
+		graphql.AddInvalidNullFromMarshaler(ctx, "Float!")
+	}
+	return graphql.WrapContextMarshaler(ctx, res)
+}
+
 func (ec *executionContext) marshalNGame2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Game) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -6673,6 +7452,30 @@ func (ec *executionContext) marshalNGameSetting2ᚖgithubᚗcomᚋironsquishyᚋ
 		return graphql.Null
 	}
 	return ec._GameSetting(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNHostStats2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.HostStats) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNHostStats2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostStats(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNHostStats2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostStats(ctx context.Context, sel ast.SelectionSet, v *model.HostStats) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "HostStats!")
+		return graphql.Null
+	}
+	return ec._HostStats(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v any) (string, error) {

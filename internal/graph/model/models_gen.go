@@ -75,6 +75,32 @@ type GameSetting struct {
 	Max *int `json:"max,omitempty"`
 }
 
+// One measurement of the machine. Sizes are in bytes. They are Floats because
+// a GraphQL Int stops at 2 billion, which is only 2 GB.
+type HostStats struct {
+	// When it was measured, RFC 3339 in UTC.
+	At string `json:"at"`
+	// All cores together, 0 to 100.
+	CPUPercent float64 `json:"cpuPercent"`
+	CPUCount   int     `json:"cpuCount"`
+	// Tasks running or waiting, averaged over 1, 5 and 15 minutes. Above cpuCount means the CPU is overloaded.
+	Load1       float64 `json:"load1"`
+	Load5       float64 `json:"load5"`
+	Load15      float64 `json:"load15"`
+	MemoryTotal float64 `json:"memoryTotal"`
+	MemoryUsed  float64 `json:"memoryUsed"`
+	SwapTotal   float64 `json:"swapTotal"`
+	SwapUsed    float64 `json:"swapUsed"`
+	// The disk that holds Leviathan's data folder.
+	DiskTotal float64 `json:"diskTotal"`
+	DiskUsed  float64 `json:"diskUsed"`
+	DiskFree  float64 `json:"diskFree"`
+	// Network traffic in bytes per second, without Docker's internal networks.
+	NetworkReceived float64 `json:"networkReceived"`
+	NetworkSent     float64 `json:"networkSent"`
+	UptimeSeconds   int     `json:"uptimeSeconds"`
+}
+
 type ModFile struct {
 	Name string `json:"name"`
 	// Size in bytes.

@@ -21,6 +21,7 @@ const (
 	PermUsersView     Permission = "users.view"
 	PermUsersManage   Permission = "users.manage" // change roles
 	PermAuditView     Permission = "audit.view"   // read the audit log
+	PermHostView      Permission = "host.view"    // see the machine's CPU, memory and disk
 )
 
 // Role is a named set of permissions. Values match the GraphQL Role enum
@@ -41,9 +42,9 @@ var rolePermissions = map[Role][]Permission{
 	RoleAdmiral: allPermissions,
 	RoleCaptain: {
 		PermServerView, PermServerControl, PermServerConsole, PermServerConfig, PermServerMods,
-		PermUsersView, PermUsersManage, PermAuditView,
+		PermUsersView, PermUsersManage, PermAuditView, PermHostView,
 	},
-	RoleOperator: {PermServerView, PermServerControl, PermServerConsole, PermUsersView},
+	RoleOperator: {PermServerView, PermServerControl, PermServerConsole, PermUsersView, PermHostView},
 	RoleCrew:     {PermServerView, PermServerControl},
 	RoleVisitor:  {PermServerView},
 }
@@ -51,7 +52,7 @@ var rolePermissions = map[Role][]Permission{
 // allPermissions is every permission, which only the Admiral has.
 var allPermissions = []Permission{
 	PermServerView, PermServerControl, PermServerConsole,
-	PermServerCreate, PermServerDelete, PermServerConfig, PermServerMods, PermUsersView, PermUsersManage, PermAuditView,
+	PermServerCreate, PermServerDelete, PermServerConfig, PermServerMods, PermUsersView, PermUsersManage, PermAuditView, PermHostView,
 }
 
 var (

@@ -24,6 +24,8 @@ them, each with only the permissions you give them.
   session cookies, rate limiting.
 - **Audit log:** every login, server change, console command and role
   change, with who, when and from which IP. Kept 90 days.
+- **Host stats:** live CPU, memory, disk and network use of the machine, for
+  Operators and up.
 - **One-line install:** a single static binary plus a systemd service.
 
 ## Install
@@ -146,6 +148,7 @@ On an installed machine, prefix these with `sudo -u leviathan`.
 | Upload and delete mods | ✓ | ✓ | | | |
 | View users | ✓ | ✓ | ✓ | | |
 | Change user roles | ✓ | ✓ | | | |
+| See host stats | ✓ | ✓ | ✓ | | |
 | Read the audit log | ✓ | ✓ | | | |
 | Create and delete servers | ✓ | | | | |
 
@@ -257,6 +260,19 @@ curl -b cookies -H 'Content-Type: application/json' \
 Filter with `action: "auth.login_failed"` or `actor: "bob"`, and page with
 `before: "<id of the last event>"`. `auditActions` lists every action name.
 Behind a reverse proxy the IP shown is the proxy's, for now.
+
+### Host stats
+
+```bash
+# How busy the machine is (Operator and up)
+curl -b cookies -H 'Content-Type: application/json' \
+  -d '{"query":"{ hostStats { cpuPercent memoryUsed memoryTotal diskFree } }"}' http://localhost:8080/graphql
+```
+
+Measured every 5 seconds. `hostHistory` returns the last hour, and the
+`hostStats` subscription sends each new sample. Sizes are in bytes, network
+in bytes per second. The disk is the one that holds the data folder; Docker
+may keep game data on another one.
 
 ## Configuration
 

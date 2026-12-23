@@ -17,6 +17,7 @@ import (
 	"github.com/ironsquishy/leviathan/internal/docker"
 	"github.com/ironsquishy/leviathan/internal/games"
 	"github.com/ironsquishy/leviathan/internal/graph"
+	"github.com/ironsquishy/leviathan/internal/hoststats"
 	"github.com/ironsquishy/leviathan/internal/server"
 	"github.com/ironsquishy/leviathan/internal/service"
 	"github.com/ironsquishy/leviathan/internal/store"
@@ -124,6 +125,10 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 
 	twoFactor := service.NewTwoFactor(db, box).WithAudit(audit)
 
+	// Measure the machine in the background for as long as we run.
+	host := service.NewHost(hoststats.NewReader(cfg.DataDir))
+	go host.Run(ctx)
+
 	deps := server.Deps{
 		DB:     db,
 		Docker: dk,
@@ -135,6 +140,7 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 			Audit:   audit,
 
 			TwoFactor: twoFactor,
+			Host:      host,
 		}, graph.Options{Dev: dev}),
 		// Browsers only send Secure cookies over HTTPS, so plain-http dev
 		// logins need this off. In production, put Leviathan behind HTTPS.

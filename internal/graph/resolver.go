@@ -15,6 +15,7 @@ import (
 
 	"github.com/ironsquishy/leviathan/internal/games"
 	"github.com/ironsquishy/leviathan/internal/graph/model"
+	"github.com/ironsquishy/leviathan/internal/hoststats"
 	"github.com/ironsquishy/leviathan/internal/service"
 )
 
@@ -55,6 +56,13 @@ type twoFactorService interface {
 	Disable(ctx context.Context, passphrase, code string) error
 }
 
+// hostService is what the resolvers need for the machine's stats.
+type hostService interface {
+	Stats(ctx context.Context) (hoststats.Sample, error)
+	History(ctx context.Context) ([]hoststats.Sample, error)
+	Watch(ctx context.Context) (<-chan hoststats.Sample, error)
+}
+
 // Resolver holds the dependencies every resolver can use.
 type Resolver struct {
 	Users   userService
@@ -62,6 +70,7 @@ type Resolver struct {
 	Audit   auditService
 
 	TwoFactor twoFactorService
+	Host      hostService
 }
 
 // errInvalidID is returned for an ID that isn't a positive number.
@@ -161,6 +170,28 @@ func toModelGame(t games.Template) *model.Game {
 		HasMods:    t.ModsPath != "",
 		ModsHelp:   t.ModsHelp,
 		Settings:   settings,
+	}
+}
+
+// toModelHostStats converts a sample of the machine for GraphQL.
+func toModelHostStats(s hoststats.Sample) *model.HostStats {
+	return &model.HostStats{
+		At:              s.At.UTC().Format(time.RFC3339),
+		CPUPercent:      s.CPUPercent,
+		CPUCount:        s.CPUCount,
+		Load1:           s.Load1,
+		Load5:           s.Load5,
+		Load15:          s.Load15,
+		MemoryTotal:     float64(s.MemoryTotal),
+		MemoryUsed:      float64(s.MemoryUsed),
+		SwapTotal:       float64(s.SwapTotal),
+		SwapUsed:        float64(s.SwapUsed),
+		DiskTotal:       float64(s.DiskTotal),
+		DiskUsed:        float64(s.DiskUsed),
+		DiskFree:        float64(s.DiskFree),
+		NetworkReceived: s.NetReceived,
+		NetworkSent:     s.NetSent,
+		UptimeSeconds:   int(s.Uptime.Seconds()),
 	}
 }
 

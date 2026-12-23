@@ -1,0 +1,45 @@
+extend type Query {
+  "How busy the machine is right now. Needs host.view (Operator and up)."
+  hostStats: HostStats!
+
+  "The last hour, one sample every 5 seconds, oldest first. Needs host.view."
+  hostHistory: [HostStats!]!
+}
+
+extend type Subscription {
+  "The newest sample, then each new one, about every 5 seconds. Needs host.view."
+  hostStats: HostStats!
+}
+
+"""
+One measurement of the machine. Sizes are in bytes. They are Floats because
+a GraphQL Int stops at 2 billion, which is only 2 GB.
+"""
+type HostStats {
+  "When it was measured, RFC 3339 in UTC."
+  at: String!
+
+  "All cores together, 0 to 100."
+  cpuPercent: Float!
+  cpuCount: Int!
+  "Tasks running or waiting, averaged over 1, 5 and 15 minutes. Above cpuCount means the CPU is overloaded."
+  load1: Float!
+  load5: Float!
+  load15: Float!
+
+  memoryTotal: Float!
+  memoryUsed: Float!
+  swapTotal: Float!
+  swapUsed: Float!
+
+  "The disk that holds Leviathan's data folder."
+  diskTotal: Float!
+  diskUsed: Float!
+  diskFree: Float!
+
+  "Network traffic in bytes per second, without Docker's internal networks."
+  networkReceived: Float!
+  networkSent: Float!
+
+  uptimeSeconds: Int!
+}
