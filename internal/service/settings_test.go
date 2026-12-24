@@ -12,7 +12,7 @@ import (
 )
 
 // Stub so fakeServerStore (servers_test.go) still satisfies serverStore.
-func (fakeServerStore) ReplaceContainer(context.Context, int64, string, map[string]string) error {
+func (fakeServerStore) ReplaceContainer(context.Context, int64, string, map[string]string, store.Limits) error {
 	return errNotUsed
 }
 

@@ -28,6 +28,8 @@ them, each with only the permissions you give them.
   Operators and up.
 - **Server stats:** live CPU, memory, network and disk use of each game
   server, for everyone.
+- **Resource limits:** cap the memory and CPU of each server, so a busy one
+  can't slow down the others.
 - **Performance history:** charts of the last 24 hours and 7 days, for the
   machine and each game server.
 - **One-line install:** a single static binary plus a systemd service.
@@ -151,7 +153,7 @@ On an installed machine, prefix these with `sudo -u leviathan`.
 | View servers, logs and stats | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Start and stop | ✓ | ✓ | ✓ | ✓ | |
 | Console commands | ✓ | ✓ | ✓ | | |
-| Change settings | ✓ | ✓ | | | |
+| Change settings and limits | ✓ | ✓ | | | |
 | Upload and delete mods | ✓ | ✓ | | | |
 | View users | ✓ | ✓ | ✓ | | |
 | Change user roles | ✓ | ✓ | | | |
@@ -291,6 +293,23 @@ subscription { serverStats(id: "1") { cpuCores memoryUsed networkSent diskWritte
 
 `cpuCores` counts busy cores: 1.5 means one and a half. The stream ends
 when the server stops.
+
+### Resource limits
+
+```bash
+# At most 4 GB of memory and two CPU cores (Admiral and Captain)
+curl -b cookies -H 'Content-Type: application/json' \
+  -d '{"query":"mutation { updateServerLimits(id: \"1\", limits: { memoryMB: 4096, cpuCores: 2 }) { limits { memoryMB cpuCores } } }"}' http://localhost:8080/graphql
+```
+
+`createServer` takes `limits` too. Without them a server may use the whole
+machine. A running server restarts to apply new limits. The mutation sets
+both limits, and leaving one out removes it.
+
+- **CPU:** a game that wants more than its limit runs slower.
+- **Memory:** a game that goes over its limit is killed and restarted, without
+  saving. So the limit must be at least 512 MB above the game's own memory
+  setting (Minecraft and Zomboid have one). Mods may need more.
 
 ### Performance history
 

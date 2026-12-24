@@ -1,0 +1,41 @@
+# Resource limits: the most a game server may use of the machine.
+
+extend type Mutation {
+  """
+  Set a server's limits. Needs server.config. It replaces both, so send the
+  one you want to keep too; leaving one out removes it. The container is
+  recreated (a running server is stopped and started again); saves are kept.
+  """
+  updateServerLimits(id: ID!, limits: LimitsInput!): GameServer!
+}
+
+extend type GameServer {
+  limits: Limits!
+}
+
+extend input CreateServerInput {
+  "Leave out for no limits."
+  limits: LimitsInput
+}
+
+extend type ServerStats {
+  "The most memory the server may use, in bytes. Null without a limit."
+  memoryLimit: Float
+}
+
+type Limits {
+  "Null means no limit."
+  memoryMB: Int
+  "2 is two full cores, 0.5 is half of one. Null means no limit."
+  cpuCores: Float
+}
+
+input LimitsInput {
+  """
+  At least 256. When the game has its own memory setting, the limit must be
+  at least 512 MB more. A game that goes over the limit is killed and restarted.
+  """
+  memoryMB: Int
+  "At least 0.1. A game that wants more just runs slower."
+  cpuCores: Float
+}

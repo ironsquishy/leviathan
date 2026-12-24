@@ -24,6 +24,7 @@ func (r *mutationResolver) CreateServer(ctx context.Context, input model.CreateS
 		Name:     input.Name,
 		Game:     input.Game,
 		Settings: settings,
+		Limits:   fromLimitsInput(input.Limits),
 	})
 	if err != nil {
 		return nil, err

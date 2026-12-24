@@ -22,6 +22,7 @@ const (
 	ActionServerStart    Action = "server.start"
 	ActionServerStop     Action = "server.stop"
 	ActionServerSettings Action = "server.settings"
+	ActionServerLimits   Action = "server.limits"
 	ActionServerCommand  Action = "server.command"
 	ActionModUpload      Action = "mod.upload"
 	ActionModDelete      Action = "mod.delete"
@@ -42,7 +43,7 @@ func Actions() []Action {
 	return []Action{
 		ActionLogin, ActionLoginFailed, ActionLogout,
 		ActionServerCreate, ActionServerDelete, ActionServerStart, ActionServerStop,
-		ActionServerSettings, ActionServerCommand, ActionModUpload, ActionModDelete,
+		ActionServerSettings, ActionServerLimits, ActionServerCommand, ActionModUpload, ActionModDelete,
 		ActionUserCreate, ActionUserRole, ActionUserDelete,
 		ActionUserPassphraseReset, ActionUserPassphraseChange,
 		ActionTwoFactorEnable, ActionTwoFactorDisable, ActionTwoFactorReset,

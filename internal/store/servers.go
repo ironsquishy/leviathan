@@ -30,6 +30,13 @@ type Server struct {
 	CreatedAt   time.Time
 	Ports       []Port
 	Settings    map[string]string // game settings, stored as JSON
+	Limits      Limits
+}
+
+// Limits is the most a server may use of the machine. 0 means no limit.
+type Limits struct {
+	MemoryMB int64
+	CPUCores float64 // 1.5 is one and a half cores
 }
 
 var (
@@ -55,9 +62,11 @@ func (s *Store) CreateServer(ctx context.Context, srv Server) (int64, error) {
 	}
 	defer tx.Rollback() // does nothing once Commit has succeeded
 
-	query := `INSERT INTO servers (name, game, container_id, created_by, settings) VALUES (?, ?, ?, ?, ?)`
+	query := `INSERT INTO servers (name, game, container_id, created_by, settings, memory_mb, cpu_cores)
+		VALUES (?, ?, ?, ?, ?, ?, ?)`
 
-	res, err := tx.ExecContext(ctx, query, srv.Name, srv.Game, srv.ContainerID, nullID(srv.CreatedBy), settings)
+	res, err := tx.ExecContext(ctx, query, srv.Name, srv.Game, srv.ContainerID, nullID(srv.CreatedBy), settings,
+		srv.Limits.MemoryMB, srv.Limits.CPUCores)
 	if isSQLiteCode(err, sqlite3.SQLITE_CONSTRAINT_UNIQUE) {
 		return 0, ErrServerNameTaken
 	}
@@ -91,7 +100,7 @@ func (s *Store) CreateServer(ctx context.Context, srv Server) (int64, error) {
 
 // GetServer returns one server with its ports, or ErrNotFound.
 func (s *Store) GetServer(ctx context.Context, id int64) (Server, error) {
-	query := `SELECT id, name, game, container_id, created_by, created_at, settings FROM servers WHERE id = ?`
+	query := `SELECT id, name, game, container_id, created_by, created_at, settings, memory_mb, cpu_cores FROM servers WHERE id = ?`
 
 	row := s.db.QueryRowContext(ctx, query, id)
 
@@ -114,7 +123,7 @@ func (s *Store) GetServer(ctx context.Context, id int64) (Server, error) {
 // ListServers returns every server with its ports, oldest first. It uses
 // two queries (servers, then all ports) instead of one query per server.
 func (s *Store) ListServers(ctx context.Context) ([]Server, error) {
-	query := `SELECT id, name, game, container_id, created_by, created_at, settings FROM servers ORDER BY id`
+	query := `SELECT id, name, game, container_id, created_by, created_at, settings, memory_mb, cpu_cores FROM servers ORDER BY id`
 
 	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
@@ -188,7 +197,8 @@ func scanServer(sc scanner) (Server, error) {
 		settings  string // JSON object
 	)
 
-	if err := sc.Scan(&srv.ID, &srv.Name, &srv.Game, &srv.ContainerID, &createdBy, &created, &settings); err != nil {
+	if err := sc.Scan(&srv.ID, &srv.Name, &srv.Game, &srv.ContainerID, &createdBy, &created, &settings,
+		&srv.Limits.MemoryMB, &srv.Limits.CPUCores); err != nil {
 		return Server{}, err
 	}
 
@@ -237,17 +247,17 @@ func (s *Store) portsByServer(ctx context.Context, where string, args ...any) (m
 	return ports, nil
 }
 
-// ReplaceContainer records a server's new container and the settings it
-// was created with, in one statement, so the two never disagree.
-func (s *Store) ReplaceContainer(ctx context.Context, id int64, containerID string, settings map[string]string) error {
+// ReplaceContainer records a server's new container and the settings and
+// limits it was created with, in one statement, so they never disagree.
+func (s *Store) ReplaceContainer(ctx context.Context, id int64, containerID string, settings map[string]string, limits Limits) error {
 	encoded, err := json.Marshal(nonNil(settings))
 	if err != nil {
 		return fmt.Errorf("encode settings: %w", err)
 	}
 
-	query := `UPDATE servers SET container_id = ?, settings = ? WHERE id = ?`
+	query := `UPDATE servers SET container_id = ?, settings = ?, memory_mb = ?, cpu_cores = ? WHERE id = ?`
 
-	res, err := s.db.ExecContext(ctx, query, containerID, string(encoded), id)
+	res, err := s.db.ExecContext(ctx, query, containerID, string(encoded), limits.MemoryMB, limits.CPUCores, id)
 	if err != nil {
 		return fmt.Errorf("replace container: %w", err)
 	}

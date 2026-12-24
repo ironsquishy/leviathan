@@ -30,7 +30,7 @@ const (
 func runStats(t *testing.T, input string) ([]Stats, error) {
 	t.Helper()
 	out := make(chan Stats, 10) // room for all of them, so nothing waits
-	err := streamStats(context.Background(), strings.NewReader(input), out)
+	err := streamStats(context.Background(), strings.NewReader(input), 8000, out)
 	close(out)
 
 	var got []Stats
@@ -53,6 +53,7 @@ func TestStreamStats(t *testing.T) {
 		At:          time.Date(2026, 12, 23, 9, 0, 2, 0, time.UTC),
 		CPUCores:    1.5, // 3 seconds of CPU time in 2 seconds
 		MemoryUsed:  4000,
+		MemoryLimit: 8000,
 		NetReceived: 200, // both interfaces
 		NetSent:     10,
 		DiskRead:    100,
@@ -82,7 +83,7 @@ func TestStreamStatsEnds(t *testing.T) {
 	// Nobody reads out, so only the cancelled ctx can end this.
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	err = streamStats(ctx, strings.NewReader(reading1+reading2), make(chan Stats))
+	err = streamStats(ctx, strings.NewReader(reading1+reading2), 0, make(chan Stats))
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("cancelled: err = %v, want context.Canceled", err)
 	}

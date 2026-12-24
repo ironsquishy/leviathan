@@ -48,10 +48,16 @@ func (s *Servers) UpdateSettings(ctx context.Context, id int64, changes map[stri
 		return s.withStatus(ctx, r), nil // nothing changed, keep the container
 	}
 
+	if err := checkGameMemory(r.Limits, settings); err != nil {
+		return Server{}, err
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, createTimeout) // may pull a new image
 	defer cancel()
 
-	if err := s.replaceContainer(ctx, r, tmpl, settings); err != nil {
+	next := r
+	next.Settings = settings
+	if err := s.replaceContainer(ctx, r, next, tmpl); err != nil {
 		return Server{}, fmt.Errorf("update settings of %s: %w", r.Name, err)
 	}
 	// Only the keys: values may be passwords.
@@ -101,10 +107,11 @@ func changedKeys(old, updated map[string]string) string {
 	return strings.Join(keys, ", ")
 }
 
-// replaceContainer swaps r's container for one built from settings and
-// saves both. If the new one can't be made, it puts back a container with
-// the old settings, so a failed update doesn't leave the server broken.
-func (s *Servers) replaceContainer(ctx context.Context, r store.Server, tmpl games.Template, settings map[string]string) error {
+// replaceContainer swaps r's container for one built from next, which is r
+// with other settings or limits, and saves them. If the new one can't be
+// made, it puts back the old one, so a failed update doesn't leave the
+// server broken.
+func (s *Servers) replaceContainer(ctx context.Context, r, next store.Server, tmpl games.Template) error {
 	wasRunning := false
 	if r.ContainerID != "" {
 		state, err := s.docker.ContainerState(ctx, r.ContainerID)
@@ -127,9 +134,9 @@ func (s *Servers) replaceContainer(ctx context.Context, r store.Server, tmpl gam
 		}
 	}
 
-	containerID, err := s.docker.CreateContainer(ctx, s.containerSpec(r.ID, r.Name, tmpl, settings, r.Ports))
+	containerID, err := s.docker.CreateContainer(ctx, s.containerSpec(next, tmpl))
 	if err == nil {
-		err = s.store.ReplaceContainer(ctx, r.ID, containerID, settings)
+		err = s.store.ReplaceContainer(ctx, r.ID, containerID, next.Settings, next.Limits)
 		if err != nil {
 			_ = s.docker.RemoveContainer(ctx, containerID)
 		}
@@ -145,20 +152,20 @@ func (s *Servers) replaceContainer(ctx context.Context, r store.Server, tmpl gam
 	return nil
 }
 
-// restore recreates r's container with its old settings after a failed
+// restore recreates r's container the way it was after a failed
 // update. Like undo, it uses a fresh context and only logs its own errors.
 func (s *Servers) restore(r store.Server, tmpl games.Template, start bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 
-	containerID, err := s.docker.CreateContainer(ctx, s.containerSpec(r.ID, r.Name, tmpl, r.Settings, r.Ports))
+	containerID, err := s.docker.CreateContainer(ctx, s.containerSpec(r, tmpl))
 	if err == nil {
-		err = s.store.ReplaceContainer(ctx, r.ID, containerID, r.Settings)
+		err = s.store.ReplaceContainer(ctx, r.ID, containerID, r.Settings, r.Limits)
 	}
 	if err == nil && start {
 		err = s.docker.StartContainer(ctx, containerID)
 	}
 	if err != nil {
-		slog.Error("restore container after failed settings update", "server", r.Name, "err", err)
+		slog.Error("restore container after failed update", "server", r.Name, "err", err)
 	}
 }

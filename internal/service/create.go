@@ -32,6 +32,7 @@ type CreateInput struct {
 	Name     string
 	Game     string            // template key, e.g. "minecraft"
 	Settings map[string]string // only the settings the user changed
+	Limits   store.Limits
 }
 
 // Create makes a new game server: it saves the server, then pulls the
@@ -56,6 +57,10 @@ func (s *Servers) Create(ctx context.Context, in CreateInput) (Server, error) {
 		return Server{}, err
 	}
 
+	if err := s.checkLimits(ctx, in.Limits, settings); err != nil {
+		return Server{}, err
+	}
+
 	// 1. Save first: the database's UNIQUE and PRIMARY KEY rules reserve
 	// the name and host ports before Docker does any slow work.
 	ports := make([]store.Port, 0, len(tmpl.Ports))
@@ -63,22 +68,26 @@ func (s *Servers) Create(ctx context.Context, in CreateInput) (Server, error) {
 		ports = append(ports, store.Port(p))
 	}
 
-	id, err := s.store.CreateServer(ctx, store.Server{
+	srv := store.Server{
 		Name:      in.Name,
 		Game:      tmpl.Key,
 		CreatedBy: user.ID,
 		Ports:     ports,
 		Settings:  settings,
-	})
+		Limits:    in.Limits,
+	}
+	id, err := s.store.CreateServer(ctx, srv)
 	if err != nil {
 		return Server{}, err // includes store.ErrServerNameTaken and store.ErrPortInUse
 	}
+
+	srv.ID = id
 
 	// 2. Create the container. Use a timeout of our own on top of ctx.
 	dctx, cancel := context.WithTimeout(ctx, createTimeout)
 	defer cancel()
 
-	containerID, err := s.docker.CreateContainer(dctx, s.containerSpec(id, in.Name, tmpl, settings, ports))
+	containerID, err := s.docker.CreateContainer(dctx, s.containerSpec(srv, tmpl))
 	if err == nil {
 		err = s.store.SetContainerID(ctx, id, containerID)
 		if err != nil {
@@ -116,26 +125,29 @@ func (s *Servers) undo(id int64, containerID string) {
 	}
 }
 
-// containerSpec turns a template and settings into what Docker needs.
+// containerSpec turns a server and its template into what Docker needs.
 // Names are prefixed with "leviathan-" so they're easy to spot in
 // `docker ps` and `docker volume ls`.
-func (s *Servers) containerSpec(id int64, name string, tmpl games.Template, settings map[string]string, ports []store.Port) docker.ContainerSpec {
+func (s *Servers) containerSpec(srv store.Server, tmpl games.Template) docker.ContainerSpec {
 	spec := docker.ContainerSpec{
-		Name:    "leviathan-" + name,
+		Name:    "leviathan-" + srv.Name,
 		Image:   tmpl.Image,
-		Env:     tmpl.EnvFor(settings),
+		Env:     tmpl.EnvFor(srv.Settings),
 		Volumes: map[string]string{},
-		Labels:  map[string]string{docker.LabelServerID: strconv.FormatInt(id, 10)},
+		Labels:  map[string]string{docker.LabelServerID: strconv.FormatInt(srv.ID, 10)},
+
+		MemoryMB: srv.Limits.MemoryMB,
+		CPUCores: srv.Limits.CPUCores,
 	}
 
-	for _, p := range ports {
+	for _, p := range srv.Ports {
 		spec.Ports = append(spec.Ports, docker.PortBinding(p))
 
 	}
 	for i, target := range tmpl.Volumes {
-		spec.Volumes[volumeName(name, i)] = target
+		spec.Volumes[volumeName(srv.Name, i)] = target
 	}
-	if dir := s.modsDir(name, tmpl); dir != "" {
+	if dir := s.modsDir(srv.Name, tmpl); dir != "" {
 		spec.Binds = map[string]string{dir: tmpl.ModsPath}
 	}
 	return spec

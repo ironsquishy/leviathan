@@ -80,7 +80,7 @@ func (s *Servers) recreate(ctx context.Context, r store.Server) (string, error) 
 
 	// Resolve again: it fills in defaults for settings the template has
 	// gained since the server was created.
-	settings, err := tmpl.Resolve(r.Settings)
+	r.Settings, err = tmpl.Resolve(r.Settings)
 	if err != nil {
 		return "", err
 	}
@@ -88,7 +88,7 @@ func (s *Servers) recreate(ctx context.Context, r store.Server) (string, error) 
 	ctx, cancel := context.WithTimeout(ctx, createTimeout) // may pull the image
 	defer cancel()
 
-	containerID, err := s.docker.CreateContainer(ctx, s.containerSpec(r.ID, r.Name, tmpl, settings, r.Ports))
+	containerID, err := s.docker.CreateContainer(ctx, s.containerSpec(r, tmpl))
 	if err != nil {
 		return "", err
 	}

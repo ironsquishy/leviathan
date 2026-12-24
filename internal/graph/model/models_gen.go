@@ -32,6 +32,8 @@ type CreateServerInput struct {
 	Game string `json:"game"`
 	// Only the settings you want to change; the rest use defaults.
 	Settings []*SettingInput `json:"settings,omitempty"`
+	// Leave out for no limits.
+	Limits *LimitsInput `json:"limits,omitempty"`
 }
 
 type Game struct {
@@ -55,6 +57,7 @@ type GameServer struct {
 	Ports     []*Port         `json:"ports"`
 	Settings  []*SettingValue `json:"settings"`
 	CreatedAt string          `json:"createdAt"`
+	Limits    *Limits         `json:"limits"`
 }
 
 // One setting a user can change. The UI builds its form from these.
@@ -113,6 +116,21 @@ type HostStats struct {
 	NetworkReceived float64 `json:"networkReceived"`
 	NetworkSent     float64 `json:"networkSent"`
 	UptimeSeconds   int     `json:"uptimeSeconds"`
+}
+
+type Limits struct {
+	// Null means no limit.
+	MemoryMb *int `json:"memoryMB,omitempty"`
+	// 2 is two full cores, 0.5 is half of one. Null means no limit.
+	CPUCores *float64 `json:"cpuCores,omitempty"`
+}
+
+type LimitsInput struct {
+	// At least 256. When the game has its own memory setting, the limit must be
+	// at least 512 MB more. A game that goes over the limit is killed and restarted.
+	MemoryMb *int `json:"memoryMB,omitempty"`
+	// At least 0.1. A game that wants more just runs slower.
+	CPUCores *float64 `json:"cpuCores,omitempty"`
 }
 
 type ModFile struct {
@@ -177,6 +195,8 @@ type ServerStats struct {
 	NetworkSent     float64 `json:"networkSent"`
 	DiskRead        float64 `json:"diskRead"`
 	DiskWritten     float64 `json:"diskWritten"`
+	// The most memory the server may use, in bytes. Null without a limit.
+	MemoryLimit *float64 `json:"memoryLimit,omitempty"`
 }
 
 type SettingInput struct {

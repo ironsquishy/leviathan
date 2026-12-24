@@ -61,6 +61,7 @@ type ComplexityRoot struct {
 		CreatedAt func(childComplexity int) int
 		Game      func(childComplexity int) int
 		ID        func(childComplexity int) int
+		Limits    func(childComplexity int) int
 		Name      func(childComplexity int) int
 		Ports     func(childComplexity int) int
 		Settings  func(childComplexity int) int
@@ -111,6 +112,11 @@ type ComplexityRoot struct {
 		UptimeSeconds   func(childComplexity int) int
 	}
 
+	Limits struct {
+		CPUCores func(childComplexity int) int
+		MemoryMb func(childComplexity int) int
+	}
+
 	ModFile struct {
 		ModifiedAt func(childComplexity int) int
 		Name       func(childComplexity int) int
@@ -132,6 +138,7 @@ type ComplexityRoot struct {
 		SetUserRole          func(childComplexity int, id string, role model.Role) int
 		StartServer          func(childComplexity int, id string) int
 		StopServer           func(childComplexity int, id string) int
+		UpdateServerLimits   func(childComplexity int, id string, limits model.LimitsInput) int
 		UpdateServerSettings func(childComplexity int, id string, settings []*model.SettingInput) int
 	}
 
@@ -190,6 +197,7 @@ type ComplexityRoot struct {
 		CPUCores        func(childComplexity int) int
 		DiskRead        func(childComplexity int) int
 		DiskWritten     func(childComplexity int) int
+		MemoryLimit     func(childComplexity int) int
 		MemoryUsed      func(childComplexity int) int
 		NetworkReceived func(childComplexity int) int
 		NetworkSent     func(childComplexity int) int
@@ -240,6 +248,7 @@ type MutationResolver interface {
 	SendCommand(ctx context.Context, id string, command string) (string, error)
 	CreateServer(ctx context.Context, input model.CreateServerInput) (*model.GameServer, error)
 	UpdateServerSettings(ctx context.Context, id string, settings []*model.SettingInput) (*model.GameServer, error)
+	UpdateServerLimits(ctx context.Context, id string, limits model.LimitsInput) (*model.GameServer, error)
 	DeleteMod(ctx context.Context, serverID string, name string) (bool, error)
 	SetUserRole(ctx context.Context, id string, role model.Role) (*model.User, error)
 	BeginTwoFactor(ctx context.Context, passphrase string) (*model.TwoFactorSetup, error)
@@ -384,6 +393,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.GameServer.ID(childComplexity), true
+	case "GameServer.limits":
+		if e.ComplexityRoot.GameServer.Limits == nil {
+			break
+		}
+
+		return e.ComplexityRoot.GameServer.Limits(childComplexity), true
 	case "GameServer.name":
 		if e.ComplexityRoot.GameServer.Name == nil {
 			break
@@ -622,6 +637,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.HostStats.UptimeSeconds(childComplexity), true
 
+	case "Limits.cpuCores":
+		if e.ComplexityRoot.Limits.CPUCores == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Limits.CPUCores(childComplexity), true
+	case "Limits.memoryMB":
+		if e.ComplexityRoot.Limits.MemoryMb == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Limits.MemoryMb(childComplexity), true
+
 	case "ModFile.modifiedAt":
 		if e.ComplexityRoot.ModFile.ModifiedAt == nil {
 			break
@@ -795,6 +823,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.StopServer(childComplexity, args["id"].(string)), true
+	case "Mutation.updateServerLimits":
+		if e.ComplexityRoot.Mutation.UpdateServerLimits == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateServerLimits_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.UpdateServerLimits(childComplexity, args["id"].(string), args["limits"].(model.LimitsInput)), true
 	case "Mutation.updateServerSettings":
 		if e.ComplexityRoot.Mutation.UpdateServerSettings == nil {
 			break
@@ -1050,6 +1089,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ServerStats.DiskWritten(childComplexity), true
+	case "ServerStats.memoryLimit":
+		if e.ComplexityRoot.ServerStats.MemoryLimit == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerStats.MemoryLimit(childComplexity), true
 	case "ServerStats.memoryUsed":
 		if e.ComplexityRoot.ServerStats.MemoryUsed == nil {
 			break
@@ -1178,6 +1223,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
 		return graphql.NewInputUnmarshalerIndex(
 			graphql.NewInputUnmarshaler("CreateServerInput", ec.unmarshalInputCreateServerInput),
+			graphql.NewInputUnmarshaler("LimitsInput", ec.unmarshalInputLimitsInput),
 			graphql.NewInputUnmarshaler("SettingInput", ec.unmarshalInputSettingInput),
 		)
 	}
@@ -1271,7 +1317,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "accounts.graphqls" "audit.graphqls" "console.graphqls" "games.graphqls" "history.graphqls" "host.graphqls" "mods.graphqls" "schema.graphqls" "servers.graphqls" "serverstats.graphqls" "twofactor.graphqls"
+//go:embed "accounts.graphqls" "audit.graphqls" "console.graphqls" "games.graphqls" "history.graphqls" "host.graphqls" "limits.graphqls" "mods.graphqls" "schema.graphqls" "servers.graphqls" "serverstats.graphqls" "twofactor.graphqls"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -1289,6 +1335,7 @@ var sources = []*ast.Source{
 	{Name: "games.graphqls", Input: sourceData("games.graphqls"), BuiltIn: false},
 	{Name: "history.graphqls", Input: sourceData("history.graphqls"), BuiltIn: false},
 	{Name: "host.graphqls", Input: sourceData("host.graphqls"), BuiltIn: false},
+	{Name: "limits.graphqls", Input: sourceData("limits.graphqls"), BuiltIn: false},
 	{Name: "mods.graphqls", Input: sourceData("mods.graphqls"), BuiltIn: false},
 	{Name: "schema.graphqls", Input: sourceData("schema.graphqls"), BuiltIn: false},
 	{Name: "servers.graphqls", Input: sourceData("servers.graphqls"), BuiltIn: false},
@@ -1355,6 +1402,8 @@ func (ec *executionContext) childFields_GameServer(ctx context.Context, field gr
 		return ec.fieldContext_GameServer_settings(ctx, field)
 	case "createdAt":
 		return ec.fieldContext_GameServer_createdAt(ctx, field)
+	case "limits":
+		return ec.fieldContext_GameServer_limits(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type GameServer", field.Name)
 }
@@ -1445,6 +1494,16 @@ func (ec *executionContext) childFields_HostStats(ctx context.Context, field gra
 		return ec.fieldContext_HostStats_uptimeSeconds(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type HostStats", field.Name)
+}
+
+func (ec *executionContext) childFields_Limits(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "memoryMB":
+		return ec.fieldContext_Limits_memoryMB(ctx, field)
+	case "cpuCores":
+		return ec.fieldContext_Limits_cpuCores(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Limits", field.Name)
 }
 
 func (ec *executionContext) childFields_ModFile(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -1541,6 +1600,8 @@ func (ec *executionContext) childFields_ServerStats(ctx context.Context, field g
 		return ec.fieldContext_ServerStats_diskRead(ctx, field)
 	case "diskWritten":
 		return ec.fieldContext_ServerStats_diskWritten(ctx, field)
+	case "memoryLimit":
+		return ec.fieldContext_ServerStats_memoryLimit(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ServerStats", field.Name)
 }
@@ -1956,6 +2017,28 @@ func (ec *executionContext) field_Mutation_stopServer_args(ctx context.Context, 
 		return nil, err
 	}
 	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateServerLimits_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "limits",
+		func(ctx context.Context, v any) (model.LimitsInput, error) {
+			return ec.unmarshalNLimitsInput2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐLimitsInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["limits"] = arg1
 	return args, nil
 }
 
@@ -2678,6 +2761,38 @@ func (ec *executionContext) _GameServer_createdAt(ctx context.Context, field gra
 }
 func (ec *executionContext) fieldContext_GameServer_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("GameServer", field, false, false, "String")
+}
+
+func (ec *executionContext) _GameServer_limits(ctx context.Context, field graphql.CollectedField, obj *model.GameServer) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_GameServer_limits(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Limits, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Limits) graphql.Marshaler {
+			return ec.marshalNLimits2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐLimits(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_GameServer_limits(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "GameServer",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Limits(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _GameSetting_key(ctx context.Context, field graphql.CollectedField, obj *model.GameSetting) (ret graphql.Marshaler) {
@@ -3485,6 +3600,52 @@ func (ec *executionContext) fieldContext_HostStats_uptimeSeconds(_ context.Conte
 	return graphql.NewScalarFieldContext("HostStats", field, false, false, "Int")
 }
 
+func (ec *executionContext) _Limits_memoryMB(ctx context.Context, field graphql.CollectedField, obj *model.Limits) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Limits_memoryMB(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MemoryMb, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Limits_memoryMB(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Limits", field, false, false, "Int")
+}
+
+func (ec *executionContext) _Limits_cpuCores(ctx context.Context, field graphql.CollectedField, obj *model.Limits) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Limits_cpuCores(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CPUCores, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Limits_cpuCores(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Limits", field, false, false, "Float")
+}
+
 func (ec *executionContext) _ModFile_name(ctx context.Context, field graphql.CollectedField, obj *model.ModFile) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -3988,6 +4149,50 @@ func (ec *executionContext) fieldContext_Mutation_updateServerSettings(ctx conte
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_updateServerSettings_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_updateServerLimits(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_updateServerLimits(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().UpdateServerLimits(ctx, fc.Args["id"].(string), fc.Args["limits"].(model.LimitsInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.GameServer) graphql.Marshaler {
+			return ec.marshalNGameServer2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐGameServer(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_updateServerLimits(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_GameServer(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateServerLimits_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -5358,6 +5563,29 @@ func (ec *executionContext) _ServerStats_diskWritten(ctx context.Context, field 
 	)
 }
 func (ec *executionContext) fieldContext_ServerStats_diskWritten(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerStats", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerStats_memoryLimit(ctx context.Context, field graphql.CollectedField, obj *model.ServerStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerStats_memoryLimit(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MemoryLimit, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
+			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ServerStats_memoryLimit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("ServerStats", field, false, false, "Float")
 }
 
@@ -6818,7 +7046,7 @@ func (ec *executionContext) unmarshalInputCreateServerInput(ctx context.Context,
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"name", "game", "settings"}
+	fieldsInOrder := [...]string{"name", "game", "settings", "limits"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -6846,6 +7074,13 @@ func (ec *executionContext) unmarshalInputCreateServerInput(ctx context.Context,
 				return it, err
 			}
 			it.Settings = data
+		case "limits":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("limits"))
+			data, err := ec.unmarshalOLimitsInput2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐLimitsInput(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Limits = data
 		}
 	}
 	return it, nil
@@ -6860,6 +7095,55 @@ func (ec *executionContext) unmarshalInputCreateServerInput(ctx context.Context,
 func UnmarshalCreateServerInput(ctx context.Context, raw any) (model.CreateServerInput, error) {
 	var out model.CreateServerInput
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "CreateServerInput", raw, &out)
+	return out, err
+}
+
+func (ec *executionContext) unmarshalInputLimitsInput(ctx context.Context, obj any) (model.LimitsInput, error) {
+	var it model.LimitsInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"memoryMB", "cpuCores"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "memoryMB":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("memoryMB"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MemoryMb = data
+		case "cpuCores":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("cpuCores"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CPUCores = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalLimitsInput unmarshals raw into the LimitsInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalLimitsInput(ctx context.Context, raw any) (model.LimitsInput, error) {
+	var out model.LimitsInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "LimitsInput", raw, &out)
 	return out, err
 }
 
@@ -7084,6 +7368,11 @@ func (ec *executionContext) _GameServer(ctx context.Context, sel ast.SelectionSe
 			}
 		case "createdAt":
 			out.Values[i] = ec._GameServer_createdAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "limits":
+			out.Values[i] = ec._GameServer_limits(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -7363,6 +7652,44 @@ func (ec *executionContext) _HostStats(ctx context.Context, sel ast.SelectionSet
 	return out
 }
 
+var limitsImplementors = []string{"Limits"}
+
+func (ec *executionContext) _Limits(ctx context.Context, sel ast.SelectionSet, obj *model.Limits) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, limitsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Limits")
+		case "memoryMB":
+			out.Values[i] = ec._Limits_memoryMB(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "cpuCores":
+			out.Values[i] = ec._Limits_cpuCores(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var modFileImplementors = []string{"ModFile"}
 
 func (ec *executionContext) _ModFile(ctx context.Context, sel ast.SelectionSet, obj *model.ModFile) graphql.Marshaler {
@@ -7491,6 +7818,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "updateServerSettings":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updateServerSettings(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updateServerLimits":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateServerLimits(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -7955,6 +8289,11 @@ func (ec *executionContext) _ServerStats(ctx context.Context, sel ast.SelectionS
 		case "diskWritten":
 			out.Values[i] = ec._ServerStats_diskWritten(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "memoryLimit":
+			out.Values[i] = ec._ServerStats_memoryLimit(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:
@@ -8742,6 +9081,19 @@ func (ec *executionContext) marshalNInt2int(ctx context.Context, sel ast.Selecti
 	return res
 }
 
+func (ec *executionContext) marshalNLimits2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐLimits(ctx context.Context, sel ast.SelectionSet, v *model.Limits) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Limits!")
+		return graphql.Null
+	}
+	return ec._Limits(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNLimitsInput2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐLimitsInput(ctx context.Context, v any) (model.LimitsInput, error) {
+	res, err := ec.unmarshalInputLimitsInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) marshalNModFile2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐModFileᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ModFile) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -9190,6 +9542,23 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	return res
 }
 
+func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOFloat2ᚖfloat64(ctx context.Context, sel ast.SelectionSet, v *float64) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	res := graphql.MarshalFloatContext(*v)
+	return graphql.WrapContextMarshaler(ctx, res)
+}
+
 func (ec *executionContext) unmarshalOID2ᚖstring(ctx context.Context, v any) (*string, error) {
 	if v == nil {
 		return nil, nil
@@ -9224,6 +9593,14 @@ func (ec *executionContext) marshalOInt2ᚖint(ctx context.Context, sel ast.Sele
 	_ = ctx
 	res := graphql.MarshalInt(*v)
 	return res
+}
+
+func (ec *executionContext) unmarshalOLimitsInput2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐLimitsInput(ctx context.Context, v any) (*model.LimitsInput, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputLimitsInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) unmarshalOSettingInput2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐSettingInputᚄ(ctx context.Context, v any) ([]*model.SettingInput, error) {

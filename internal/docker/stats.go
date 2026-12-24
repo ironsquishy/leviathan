@@ -23,6 +23,10 @@ type Stats struct {
 	CPUCores   float64
 	MemoryUsed uint64 // bytes, not counting file cache
 
+	// MemoryLimit is the most it may use, 0 without a limit. Only
+	// WatchStats sets it.
+	MemoryLimit uint64
+
 	// Bytes per second since the sample before.
 	NetReceived float64
 	NetSent     float64
@@ -35,6 +39,11 @@ type Stats struct {
 // speed. The channel closes when ctx is cancelled, the container stops, or
 // the stream fails.
 func (c *Client) WatchStats(ctx context.Context, id string) (<-chan Stats, error) {
+	limit, err := c.memoryLimit(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
 	res, err := c.api.ContainerStats(ctx, id, client.ContainerStatsOptions{Stream: true})
 	if err != nil {
 		return nil, wrap("stats", id, err)
@@ -48,17 +57,31 @@ func (c *Client) WatchStats(ctx context.Context, id string) (<-chan Stats, error
 
 		// A cancelled ctx is the normal way out. Anything else is worth a
 		// log line, since there's no caller left to return it to.
-		if err := streamStats(ctx, res.Body, out); err != nil && ctx.Err() == nil {
+		if err := streamStats(ctx, res.Body, limit, out); err != nil && ctx.Err() == nil {
 			slog.Warn("stats stream ended early", "container", id, "err", err)
 		}
 	}()
 	return out, nil
 }
 
+// memoryLimit returns the limit the container was created with. The stats
+// have one too, but without a limit that's the machine's whole memory,
+// which not everyone may see.
+func (c *Client) memoryLimit(ctx context.Context, id string) (uint64, error) {
+	res, err := c.api.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
+	if err != nil {
+		return 0, wrap("inspect", id, err)
+	}
+	if res.Container.HostConfig == nil {
+		return 0, nil
+	}
+	return uint64(max(res.Container.HostConfig.Memory, 0)), nil
+}
+
 // streamStats reads Docker's readings from r, one JSON object after
 // another, and sends the difference between each two to out. It returns
 // nil when the stream ends or the container stops.
-func streamStats(ctx context.Context, r io.Reader, out chan<- Stats) error {
+func streamStats(ctx context.Context, r io.Reader, limit uint64, out chan<- Stats) error {
 	dec := json.NewDecoder(r)
 	var before container.StatsResponse
 
@@ -80,8 +103,10 @@ func streamStats(ctx context.Context, r io.Reader, out chan<- Stats) error {
 		}
 
 		if !before.Read.IsZero() && now.Read.After(before.Read) {
+			stats := statsBetween(before, now)
+			stats.MemoryLimit = limit
 			select {
-			case out <- statsBetween(before, now):
+			case out <- stats:
 			case <-ctx.Done():
 				return ctx.Err()
 			}

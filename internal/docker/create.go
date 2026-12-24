@@ -3,6 +3,7 @@ package docker
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 
@@ -33,6 +34,10 @@ type ContainerSpec struct {
 	Volumes map[string]string // Docker volume name -> folder in the container
 	Binds   map[string]string // folder on the host -> folder in the container
 	Labels  map[string]string // added to LabelManaged
+
+	// The most the container may use. 0 means no limit.
+	MemoryMB int64
+	CPUCores float64
 }
 
 // CreateContainer pulls the image if it isn't on the machine yet, then
@@ -86,6 +91,13 @@ func (c *Client) CreateContainer(ctx context.Context, spec ContainerSpec) (strin
 			Mounts:       mounts,
 			// Come back after a reboot or crash, unless a user stopped it.
 			RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyUnlessStopped},
+			Resources: container.Resources{
+				Memory: spec.MemoryMB << 20, // MB to bytes
+				// Memory and swap together. The same number means no swap;
+				// otherwise Docker allows as much again on the slow disk.
+				MemorySwap: spec.MemoryMB << 20,
+				NanoCPUs:   int64(math.Round(spec.CPUCores * 1e9)), // billionths of a core
+			},
 		},
 	})
 	if err != nil {
@@ -102,6 +114,16 @@ func (c *Client) RemoveContainer(ctx context.Context, id string) error {
 		return wrap("remove", id, err)
 	}
 	return nil
+}
+
+// MachineSize returns how many CPU cores and how much memory containers
+// can use together.
+func (c *Client) MachineSize(ctx context.Context) (cores int, memoryMB int64, err error) {
+	res, err := c.api.Info(ctx, client.InfoOptions{})
+	if err != nil {
+		return 0, 0, fmt.Errorf("docker info: %w", err)
+	}
+	return res.Info.NCPU, res.Info.MemTotal >> 20, nil // bytes to MB
 }
 
 // ensureImage pulls image unless it is already on the machine.

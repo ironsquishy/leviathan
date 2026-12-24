@@ -71,6 +71,10 @@ func TestServerPermissions(t *testing.T) {
 			_, err := svc.UpdateSettings(ctx, 1, map[string]string{"difficulty": "hard"})
 			return err
 		}, []Role{RoleAdmiral, RoleCaptain}},
+		{"limits", func(ctx context.Context, svc *Servers) error {
+			_, err := svc.UpdateLimits(ctx, 1, store.Limits{CPUCores: 2})
+			return err
+		}, []Role{RoleAdmiral, RoleCaptain}},
 		{"delete", func(ctx context.Context, svc *Servers) error { return svc.Delete(ctx, 1, false) }, []Role{RoleAdmiral}},
 	}
 

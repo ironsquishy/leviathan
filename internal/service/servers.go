@@ -54,6 +54,7 @@ type Server struct {
 	Ports     []Port
 	CreatedAt time.Time
 	Settings  map[string]string // secret values are blanked
+	Limits    store.Limits
 }
 
 var (
@@ -75,7 +76,7 @@ type serverStore interface {
 	CreateServer(ctx context.Context, srv store.Server) (int64, error)
 	SetContainerID(ctx context.Context, id int64, containerID string) error
 	DeleteServer(ctx context.Context, id int64) error
-	ReplaceContainer(ctx context.Context, id int64, containerID string, settings map[string]string) error
+	ReplaceContainer(ctx context.Context, id int64, containerID string, settings map[string]string, limits store.Limits) error
 }
 
 // containers is what Servers needs from Docker.
@@ -90,6 +91,7 @@ type containers interface {
 	LogLines(ctx context.Context, id string, tail int) (<-chan string, error)
 	Exec(ctx context.Context, id string, cmd []string) (string, error)
 	WatchStats(ctx context.Context, id string) (<-chan docker.Stats, error)
+	MachineSize(ctx context.Context) (cores int, memoryMB int64, err error)
 }
 
 type Servers struct {
@@ -186,6 +188,7 @@ func (s *Servers) withStatus(ctx context.Context, r store.Server) Server {
 		Name:      r.Name,
 		Game:      r.Game,
 		Status:    StatusNotCreated,
+		Limits:    r.Limits,
 		CreatedAt: r.CreatedAt,
 	}
 

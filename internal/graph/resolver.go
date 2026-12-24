@@ -38,6 +38,7 @@ type serverService interface {
 	Stop(ctx context.Context, id int64) (service.Server, error)
 	Create(ctx context.Context, in service.CreateInput) (service.Server, error)
 	UpdateSettings(ctx context.Context, id int64, changes map[string]string) (service.Server, error)
+	UpdateLimits(ctx context.Context, id int64, limits store.Limits) (service.Server, error)
 	Mods(ctx context.Context, id int64) ([]service.ModFile, error)
 	DeleteMod(ctx context.Context, id int64, name string) error
 	Delete(ctx context.Context, id int64, deleteData bool) error
@@ -171,8 +172,37 @@ func toModelServer(s service.Server) *model.GameServer {
 		Status:    model.ServerStatus(s.Status),
 		Ports:     ports,
 		Settings:  settings,
+		Limits:    toModelLimits(s.Limits),
 		CreatedAt: s.CreatedAt.Format(time.RFC3339),
 	}
+}
+
+// toModelLimits converts limits, where 0 means none, into the GraphQL type,
+// where null does.
+func toModelLimits(l store.Limits) *model.Limits {
+	var out model.Limits
+	if l.MemoryMB != 0 {
+		out.MemoryMb = new(int(l.MemoryMB))
+	}
+	if l.CPUCores != 0 {
+		out.CPUCores = new(l.CPUCores)
+	}
+	return &out
+}
+
+// fromLimitsInput is the way back. in is nil when it was left out.
+func fromLimitsInput(in *model.LimitsInput) store.Limits {
+	var out store.Limits
+	if in == nil {
+		return out
+	}
+	if in.MemoryMb != nil {
+		out.MemoryMB = int64(*in.MemoryMb)
+	}
+	if in.CPUCores != nil {
+		out.CPUCores = *in.CPUCores
+	}
+	return out
 }
 
 // toModelGame converts a game template into the GraphQL Game type.
@@ -211,7 +241,7 @@ func toModelGame(t games.Template) *model.Game {
 
 // toModelServerStats converts one measurement of a game server.
 func toModelServerStats(s docker.Stats) *model.ServerStats {
-	return &model.ServerStats{
+	out := &model.ServerStats{
 		At:              s.At.UTC().Format(time.RFC3339),
 		CPUCores:        s.CPUCores,
 		MemoryUsed:      float64(s.MemoryUsed),
@@ -220,6 +250,10 @@ func toModelServerStats(s docker.Stats) *model.ServerStats {
 		DiskRead:        s.DiskRead,
 		DiskWritten:     s.DiskWritten,
 	}
+	if s.MemoryLimit != 0 {
+		out.MemoryLimit = new(float64(s.MemoryLimit))
+	}
+	return out
 }
 
 // toModelHostStats converts a sample of the machine for GraphQL.

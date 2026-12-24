@@ -194,7 +194,7 @@ func TestReplaceContainer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := s.ReplaceContainer(ctx, id, "new-container", map[string]string{"difficulty": "hard"}); err != nil {
+	if err := s.ReplaceContainer(ctx, id, "new-container", map[string]string{"difficulty": "hard"}, Limits{MemoryMB: 4096, CPUCores: 1.5}); err != nil {
 		t.Fatalf("ReplaceContainer: %v", err)
 	}
 	got, err := s.GetServer(ctx, id)
@@ -204,8 +204,11 @@ func TestReplaceContainer(t *testing.T) {
 	if got.ContainerID != "new-container" || got.Settings["difficulty"] != "hard" {
 		t.Fatalf("got container %q, settings %v", got.ContainerID, got.Settings)
 	}
+	if got.Limits != (Limits{MemoryMB: 4096, CPUCores: 1.5}) {
+		t.Fatalf("got limits %+v", got.Limits)
+	}
 
-	if err := s.ReplaceContainer(ctx, 999, "x", nil); !errors.Is(err, ErrNotFound) {
+	if err := s.ReplaceContainer(ctx, 999, "x", nil, Limits{}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("unknown id: err = %v, want ErrNotFound", err)
 	}
 }
