@@ -1,0 +1,38 @@
+/*
+  A clip-path cuts the corners, but it also cuts off normal borders.
+  So the border is faked: .frame is the border color, and .body sits
+  1px inside it with the panel color, cut the same way.
+*/
+.frame {
+  --cut: var(--cut-md);
+  padding: 1px;
+  background: var(--color-line);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+
+.body {
+  padding: var(--space-4);
+  background: var(--color-panel);
+  clip-path: inherit;
+}
+
+.label {
+  display: block;
+  margin-bottom: var(--space-3);
+  font: 600 12px/1 var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Accent variant: a cyan border for the panel that matters most. */
+.accent {
+  background: var(--color-accent);
+}

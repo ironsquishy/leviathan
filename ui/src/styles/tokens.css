@@ -1,0 +1,37 @@
+/*
+  Design tokens: every color, font and size the UI uses, in one place.
+  Components read these with var(--name) and never hard-code values.
+*/
+:root {
+  /* Surfaces */
+  --color-void: #07090d;   /* page background */
+  --color-panel: #0c1119;  /* panels and cards */
+  --color-line: #1a2230;   /* borders and dividers */
+
+  /* Text */
+  --color-text: #d7e0ea;
+  --color-muted: #8a97a8;
+
+  /* Signals */
+  --color-accent: #3fe0f0; /* primary actions, focus, "running" */
+  --color-warn: #f5a524;   /* warnings, "restarting" */
+  --color-danger: #ff4d5e; /* destructive actions, errors, "stopped" */
+
+  /* Fonts */
+  --font-heading: 'Saira Stencil One', sans-serif;
+  --font-display: 'Rajdhani', sans-serif;
+  --font-ui: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  /* Spacing scale (4px steps) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Chamfer: how far the 45° corner cut goes in */
+  --cut-sm: 6px;
+  --cut-md: 12px;
+}
