@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/shirou/gopsutil/v4/cpu"
-	"github.com/shirou/gopsutil/v4/disk"
 	"github.com/shirou/gopsutil/v4/host"
 	"github.com/shirou/gopsutil/v4/load"
 	"github.com/shirou/gopsutil/v4/mem"
@@ -70,7 +69,7 @@ func (r *Reader) Read(ctx context.Context) (Sample, error) {
 	avg, errLoad := load.AvgWithContext(ctx)
 	memory, errMem := mem.VirtualMemoryWithContext(ctx)
 	swap, errSwap := mem.SwapMemoryWithContext(ctx)
-	usage, errDisk := disk.UsageWithContext(ctx, r.diskPath)
+	usage, errDisk := diskUsage(ctx, r.diskPath)
 	counters, errNet := net.IOCountersWithContext(ctx, true)
 	uptime, errUptime := host.UptimeWithContext(ctx)
 
