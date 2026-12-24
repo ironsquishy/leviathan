@@ -71,6 +71,9 @@ caddy reverse-proxy --from games.example.com --to 127.0.0.1:8080
 Point the domain's DNS at the machine and open ports 80 and 443, plus each
 game's port (for example 25565/tcp for Minecraft).
 
+A proxy on the same machine needs no further setup. If yours runs elsewhere,
+see [Trusted proxies](#trusted-proxies).
+
 ### Manage the service
 
 ```bash
@@ -263,7 +266,8 @@ curl -b cookies -H 'Content-Type: application/json' \
 
 Filter with `action: "auth.login_failed"` or `actor: "bob"`, and page with
 `before: "<id of the last event>"`. `auditActions` lists every action name.
-Behind a reverse proxy the IP shown is the proxy's, for now.
+Behind a reverse proxy, see [Trusted proxies](#trusted-proxies) if every IP is
+the same.
 
 ### Host stats
 
@@ -310,17 +314,40 @@ variables, then flags (each overrides the one before).
 | --- | --- | --- | --- |
 | Listen address | `addr` | `LEVIATHAN_ADDR` | `:8080` (installer: `127.0.0.1:8080`) |
 | Data folder | `data_dir` | `LEVIATHAN_DATA_DIR` | `./data` (installer: `/var/lib/leviathan`) |
+| Trusted proxies | `trusted_proxies` | `LEVIATHAN_TRUSTED_PROXIES` (commas between) | `127.0.0.1`, `::1` |
 | Config file | | `LEVIATHAN_CONFIG` | `/etc/leviathan/config.toml` |
 
 ```toml
 # /etc/leviathan/config.toml
 addr = "127.0.0.1:8080"
 data_dir = "/var/lib/leviathan"
+trusted_proxies = ["127.0.0.1", "::1"]
 ```
 
 Inside the data folder: `leviathan.db` (accounts, servers, settings),
 `secret.key` (encrypts two-factor secrets; back it up with the database),
 `mods/<server>/` (mod files) and `games/` (extra game templates).
+
+### Trusted proxies
+
+Behind a reverse proxy, every request comes from the proxy's address. The
+proxy passes on the visitor's real one in the `X-Forwarded-For` header, and
+Leviathan uses it for the login limits and the audit log. Anyone can fake
+that header, so it only counts when it comes from an address in
+`trusted_proxies`.
+
+- **Proxy on the same machine:** nothing to set.
+- **Proxy on another machine or in a container:** add its address, or a range
+  such as `172.18.0.0/16`. Also set `addr` so the proxy can reach Leviathan,
+  and let only the proxy reach that port: this part isn't encrypted.
+- **nginx:** it passes on a visitor's own, possibly fake, header unless you
+  add this line. Caddy does the right thing by itself.
+
+```nginx
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+```
+
+An empty list (`trusted_proxies = []`) ignores the header.
 
 ## Adding a game
 

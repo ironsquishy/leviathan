@@ -123,6 +123,11 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 		go syncDocker(ctx, servers, log)
 	}
 
+	proxies, err := cfg.ProxyPrefixes()
+	if err != nil {
+		return err
+	}
+
 	twoFactor := service.NewTwoFactor(db, box).WithAudit(audit)
 
 	// Measure the machine in the background for as long as we run.
@@ -150,6 +155,8 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 		// Browsers only send Secure cookies over HTTPS, so plain-http dev
 		// logins need this off. In production, put Leviathan behind HTTPS.
 		SecureCookies: !dev,
+
+		TrustedProxies: proxies,
 	}
 	if dev {
 		deps.Playground = graph.NewPlayground("/graphql")

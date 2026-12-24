@@ -3,6 +3,9 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -21,13 +24,34 @@ func TestLoad(t *testing.T) {
 		{
 			name: "file overrides defaults",
 			file: "addr = \":9000\"\ndata_dir = \"/var/lib/leviathan\"\n",
-			want: Config{Addr: ":9000", DataDir: "/var/lib/leviathan"},
+			want: Config{Addr: ":9000", DataDir: "/var/lib/leviathan", TrustedProxies: Default().TrustedProxies},
 		},
 		{
 			name: "env overrides file",
 			file: "addr = \":9000\"\n",
 			env:  map[string]string{"LEVIATHAN_ADDR": ":7000"},
-			want: Config{Addr: ":7000", DataDir: "./data"},
+			want: Config{Addr: ":7000", DataDir: "./data", TrustedProxies: Default().TrustedProxies},
+		},
+		{
+			name: "trusted proxies from the file replace the default",
+			file: "trusted_proxies = [\"192.168.1.10\"]\n",
+			want: Config{Addr: ":8080", DataDir: "./data", TrustedProxies: []string{"192.168.1.10"}},
+		},
+		{
+			name: "trusted proxies from the environment",
+			file: "trusted_proxies = [\"192.168.1.10\"]\n",
+			env:  map[string]string{"LEVIATHAN_TRUSTED_PROXIES": "10.0.0.5,172.18.0.0/16"},
+			want: Config{Addr: ":8080", DataDir: "./data", TrustedProxies: []string{"10.0.0.5", "172.18.0.0/16"}},
+		},
+		{
+			name: "no trusted proxies",
+			env:  map[string]string{"LEVIATHAN_TRUSTED_PROXIES": ""},
+			want: Config{Addr: ":8080", DataDir: "./data"},
+		},
+		{
+			name:    "a host name is not a trusted proxy",
+			file:    "trusted_proxies = [\"proxy.example.com\"]\n",
+			wantErr: true,
 		},
 		{
 			name:    "unknown key is rejected",
@@ -74,10 +98,34 @@ func TestLoad(t *testing.T) {
 				t.Fatalf("unexpected error: %v", err)
 			}
 
-			if got != tc.want {
+			// Config holds a slice, so == doesn't work on it.
+			if !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("got %+v, want %+v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestProxyPrefixes(t *testing.T) {
+	cfg := Config{TrustedProxies: []string{"127.0.0.1", " ::1 ", "172.18.0.0/16", "::ffff:10.0.0.5"}}
+	prefixes, err := cfg.ProxyPrefixes()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got []string
+	for _, p := range prefixes {
+		got = append(got, p.String())
+	}
+	want := []string{"127.0.0.1/32", "::1/128", "172.18.0.0/16", "10.0.0.5/32"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+
+	// Every mistake is reported, not just the first.
+	_, err = Config{TrustedProxies: []string{"localhost", "127.0.0.1", "10.0.0.0/99"}}.ProxyPrefixes()
+	if err == nil || !strings.Contains(err.Error(), "localhost") || !strings.Contains(err.Error(), "10.0.0.0/99") {
+		t.Errorf("err = %v, want it to name both mistakes", err)
 	}
 }
 

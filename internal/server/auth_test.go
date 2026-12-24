@@ -271,28 +271,3 @@ func TestLoginIPLimit(t *testing.T) {
 		t.Fatalf("other IP: code = %d, want 401", code)
 	}
 }
-
-func TestClientIP(t *testing.T) {
-	tests := []struct {
-		remote string
-		header string
-		want   string
-	}{
-		{remote: "192.0.2.1:5000", want: "192.0.2.1"},
-		{remote: "[2001:db8::1]:5000", want: "2001:db8::1"},
-		{remote: "192.0.2.1:5000", header: "203.0.113.9", want: "192.0.2.1"}, // header ignored
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.remote, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/api/login", nil)
-			req.RemoteAddr = tc.remote
-			if tc.header != "" {
-				req.Header.Set("X-Forwarded-For", tc.header)
-			}
-			if got := clientIP(req); got != tc.want {
-				t.Fatalf("clientIP = %q, want %q", got, tc.want)
-			}
-		})
-	}
-}

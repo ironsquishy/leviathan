@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,6 +18,7 @@ const (
 	envAddr    = "LEVIATHAN_ADDR"
 	envDataDir = "LEVIATHAN_DATA_DIR"
 	envConfig  = "LEVIATHAN_CONFIG"
+	envProxies = "LEVIATHAN_TRUSTED_PROXIES" // separated by commas
 )
 
 // dbFileName is the SQLite file created inside DataDir.
@@ -40,6 +42,11 @@ const dataDirPerm os.FileMode = 0o750
 type Config struct {
 	Addr    string `toml:"addr"`
 	DataDir string `toml:"data_dir"`
+
+	// TrustedProxies are addresses (10.0.0.5) or ranges (172.18.0.0/16) of
+	// reverse proxies. Leviathan believes what they say about a visitor's
+	// IP address. An empty list trusts nobody.
+	TrustedProxies []string `toml:"trusted_proxies"`
 }
 
 // systemConfigPath is where the installer puts the config file.
@@ -56,11 +63,14 @@ func DefaultPath() string {
 }
 
 // Default returns the settings used when no config file or environment
-// variable overrides them: listen on :8080 and keep data in ./data.
+// variable overrides them: listen on :8080, keep data in ./data, and
+// trust a proxy on this machine.
 func Default() Config {
 	return Config{
 		Addr:    ":8080",
 		DataDir: "./data",
+
+		TrustedProxies: []string{"127.0.0.1", "::1"},
 	}
 }
 
@@ -112,6 +122,13 @@ func applyEnv(cfg *Config) {
 	if value, ok := os.LookupEnv(envDataDir); ok {
 		cfg.DataDir = value
 	}
+
+	if value, ok := os.LookupEnv(envProxies); ok {
+		cfg.TrustedProxies = nil // set but empty: trust nobody
+		if strings.TrimSpace(value) != "" {
+			cfg.TrustedProxies = strings.Split(value, ",")
+		}
+	}
 }
 
 func (c Config) validate() error {
@@ -125,7 +142,39 @@ func (c Config) validate() error {
 		errs = append(errs, errors.New("data_dir must not be empty"))
 	}
 
+	if _, err := c.ProxyPrefixes(); err != nil {
+		errs = append(errs, err)
+	}
+
 	return errors.Join(errs...)
+}
+
+// ProxyPrefixes returns TrustedProxies in the form the server compares
+// addresses with. A single address becomes a range of one.
+func (c Config) ProxyPrefixes() ([]netip.Prefix, error) {
+	var (
+		prefixes []netip.Prefix
+		errs     []error
+	)
+
+	for _, s := range c.TrustedProxies {
+		s = strings.TrimSpace(s)
+
+		if ip, err := netip.ParseAddr(s); err == nil {
+			ip = ip.Unmap().WithZone("")
+			prefixes = append(prefixes, netip.PrefixFrom(ip, ip.BitLen()))
+			continue
+		}
+
+		p, err := netip.ParsePrefix(s)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("trusted_proxies: %q is not an IP address or range", s))
+			continue
+		}
+		prefixes = append(prefixes, p)
+	}
+
+	return prefixes, errors.Join(errs...)
 }
 
 // EnsureDataDir creates DataDir (and any parents) if it doesn't exist.

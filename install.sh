@@ -83,6 +83,10 @@ if [ ! -f "$CONFIG_DIR/config.toml" ]; then
 addr = "127.0.0.1:8080"
 
 data_dir = "$DATA_DIR"
+
+# Reverse proxies that may tell Leviathan a visitor's real IP address. Add
+# yours if it runs on another machine or in a container.
+trusted_proxies = ["127.0.0.1", "::1"]
 CONF
 fi
 

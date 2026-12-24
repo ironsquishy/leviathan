@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -39,6 +40,10 @@ type Deps struct {
 	// SecureCookies marks the session cookie HTTPS-only. Turn it off only
 	// for local development over plain http://localhost.
 	SecureCookies bool
+
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header
+	// is believed. For anyone else it's ignored.
+	TrustedProxies []netip.Prefix
 }
 
 // New returns the app's root http.Handler.
@@ -55,7 +60,7 @@ func New(d Deps) http.Handler {
 		mux.HandleFunc("POST /api/servers/{id}/mods", handleModUpload(d.Mods))
 	}
 
-	return withSession(d.Auth, mux)
+	return withSession(d.Auth, d.TrustedProxies, mux)
 }
 
 // graphqlGET sends WebSocket upgrades (subscriptions) to the GraphQL
