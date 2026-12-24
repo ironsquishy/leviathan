@@ -1,0 +1,47 @@
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.label {
+  font: 600 12px/1 var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Same chamfer trick as Panel: the wrapper is the border color. */
+.frame {
+  --cut: var(--cut-sm);
+  padding: 1px;
+  background: var(--color-line);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+
+.frame:focus-within {
+  background: var(--color-accent);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  outline: none;
+  background: var(--color-void);
+  font: 16px var(--font-ui);
+  clip-path: inherit;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--color-muted);
+}
