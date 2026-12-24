@@ -75,6 +75,20 @@ type GameSetting struct {
 	Max *int `json:"max,omitempty"`
 }
 
+// The machine's average use from this time until the next point. Same units as HostStats.
+type HostChartPoint struct {
+	// When the point starts, RFC 3339 in UTC.
+	At         string  `json:"at"`
+	CPUPercent float64 `json:"cpuPercent"`
+	// The busiest minute, so a short spike still shows.
+	CPUPeak         float64 `json:"cpuPeak"`
+	Load1           float64 `json:"load1"`
+	MemoryUsed      float64 `json:"memoryUsed"`
+	DiskUsed        float64 `json:"diskUsed"`
+	NetworkReceived float64 `json:"networkReceived"`
+	NetworkSent     float64 `json:"networkSent"`
+}
+
 // One measurement of the machine. Sizes are in bytes. They are Floats because
 // a GraphQL Int stops at 2 billion, which is only 2 GB.
 type HostStats struct {
@@ -132,6 +146,20 @@ type RoleInfo struct {
 	Permissions []string `json:"permissions"`
 }
 
+// One server's average use from this time until the next point. Same units as ServerStats.
+type ServerChartPoint struct {
+	// When the point starts, RFC 3339 in UTC.
+	At       string  `json:"at"`
+	CPUCores float64 `json:"cpuCores"`
+	// The busiest minute, so a short spike still shows.
+	CPUPeak         float64 `json:"cpuPeak"`
+	MemoryUsed      float64 `json:"memoryUsed"`
+	NetworkReceived float64 `json:"networkReceived"`
+	NetworkSent     float64 `json:"networkSent"`
+	DiskRead        float64 `json:"diskRead"`
+	DiskWritten     float64 `json:"diskWritten"`
+}
+
 type ServerInfo struct {
 	Version string `json:"version"`
 	Commit  string `json:"commit"`
@@ -184,6 +212,64 @@ type User struct {
 	// What this user's role allows, e.g. server.control. The UI uses it to hide buttons.
 	Permissions []string `json:"permissions"`
 	CreatedAt   string   `json:"createdAt"`
+}
+
+// How far back a chart goes.
+type ChartRange string
+
+const (
+	// 24 hours, one point per 5 minutes.
+	ChartRangeDay ChartRange = "DAY"
+	// 7 days, one point per 30 minutes.
+	ChartRangeWeek ChartRange = "WEEK"
+)
+
+var AllChartRange = []ChartRange{
+	ChartRangeDay,
+	ChartRangeWeek,
+}
+
+func (e ChartRange) IsValid() bool {
+	switch e {
+	case ChartRangeDay, ChartRangeWeek:
+		return true
+	}
+	return false
+}
+
+func (e ChartRange) String() string {
+	return string(e)
+}
+
+func (e *ChartRange) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = ChartRange(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid ChartRange", str)
+	}
+	return nil
+}
+
+func (e ChartRange) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *ChartRange) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e ChartRange) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
 
 type Role string

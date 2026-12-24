@@ -129,6 +129,10 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 	host := service.NewHost(hoststats.NewReader(cfg.DataDir))
 	go host.Run(ctx)
 
+	// Save a minute-by-minute history of it and of the game servers.
+	history := service.NewHistory(db, host, docker.NewMeter(dk))
+	go history.Run(ctx)
+
 	deps := server.Deps{
 		DB:     db,
 		Docker: dk,
@@ -141,6 +145,7 @@ func runServer(ctx context.Context, cfg config.Config, dev bool, cmd *cobra.Comm
 
 			TwoFactor: twoFactor,
 			Host:      host,
+			History:   history,
 		}, graph.Options{Dev: dev}),
 		// Browsers only send Secure cookies over HTTPS, so plain-http dev
 		// logins need this off. In production, put Leviathan behind HTTPS.

@@ -1,0 +1,49 @@
+extend type Query {
+  """
+  The machine's use over time, oldest first, saved once a minute. A time
+  without a point means Leviathan wasn't running. Needs host.view.
+  """
+  hostChart(range: ChartRange!): [HostChartPoint!]!
+
+  """
+  One game server's use over time, oldest first. A time without a point
+  means the server was stopped. Needs server.view, which every role has.
+  """
+  serverChart(id: ID!, range: ChartRange!): [ServerChartPoint!]!
+}
+
+"How far back a chart goes."
+enum ChartRange {
+  "24 hours, one point per 5 minutes."
+  DAY
+  "7 days, one point per 30 minutes."
+  WEEK
+}
+
+"The machine's average use from this time until the next point. Same units as HostStats."
+type HostChartPoint {
+  "When the point starts, RFC 3339 in UTC."
+  at: String!
+  cpuPercent: Float!
+  "The busiest minute, so a short spike still shows."
+  cpuPeak: Float!
+  load1: Float!
+  memoryUsed: Float!
+  diskUsed: Float!
+  networkReceived: Float!
+  networkSent: Float!
+}
+
+"One server's average use from this time until the next point. Same units as ServerStats."
+type ServerChartPoint {
+  "When the point starts, RFC 3339 in UTC."
+  at: String!
+  cpuCores: Float!
+  "The busiest minute, so a short spike still shows."
+  cpuPeak: Float!
+  memoryUsed: Float!
+  networkReceived: Float!
+  networkSent: Float!
+  diskRead: Float!
+  diskWritten: Float!
+}

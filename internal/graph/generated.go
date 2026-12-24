@@ -81,6 +81,17 @@ type ComplexityRoot struct {
 		Type     func(childComplexity int) int
 	}
 
+	HostChartPoint struct {
+		At              func(childComplexity int) int
+		CPUPeak         func(childComplexity int) int
+		CPUPercent      func(childComplexity int) int
+		DiskUsed        func(childComplexity int) int
+		Load1           func(childComplexity int) int
+		MemoryUsed      func(childComplexity int) int
+		NetworkReceived func(childComplexity int) int
+		NetworkSent     func(childComplexity int) int
+	}
+
 	HostStats struct {
 		At              func(childComplexity int) int
 		CPUCount        func(childComplexity int) int
@@ -139,11 +150,13 @@ type ComplexityRoot struct {
 		AuditActions func(childComplexity int) int
 		AuditLog     func(childComplexity int, limit *int, before *string, action *string, actor *string) int
 		Games        func(childComplexity int) int
+		HostChart    func(childComplexity int, rangeArg model.ChartRange) int
 		HostHistory  func(childComplexity int) int
 		HostStats    func(childComplexity int) int
 		Me           func(childComplexity int) int
 		Mods         func(childComplexity int, serverID string) int
 		Roles        func(childComplexity int) int
+		ServerChart  func(childComplexity int, id string, rangeArg model.ChartRange) int
 		ServerInfo   func(childComplexity int) int
 		Servers      func(childComplexity int) int
 		TwoFactor    func(childComplexity int) int
@@ -153,6 +166,17 @@ type ComplexityRoot struct {
 	RoleInfo struct {
 		Permissions func(childComplexity int) int
 		Role        func(childComplexity int) int
+	}
+
+	ServerChartPoint struct {
+		At              func(childComplexity int) int
+		CPUCores        func(childComplexity int) int
+		CPUPeak         func(childComplexity int) int
+		DiskRead        func(childComplexity int) int
+		DiskWritten     func(childComplexity int) int
+		MemoryUsed      func(childComplexity int) int
+		NetworkReceived func(childComplexity int) int
+		NetworkSent     func(childComplexity int) int
 	}
 
 	ServerInfo struct {
@@ -230,6 +254,8 @@ type QueryResolver interface {
 	AuditLog(ctx context.Context, limit *int, before *string, action *string, actor *string) ([]*model.AuditEvent, error)
 	AuditActions(ctx context.Context) ([]string, error)
 	Games(ctx context.Context) ([]*model.Game, error)
+	HostChart(ctx context.Context, rangeArg model.ChartRange) ([]*model.HostChartPoint, error)
+	ServerChart(ctx context.Context, id string, rangeArg model.ChartRange) ([]*model.ServerChartPoint, error)
 	HostStats(ctx context.Context) (*model.HostStats, error)
 	HostHistory(ctx context.Context) ([]*model.HostStats, error)
 	Mods(ctx context.Context, serverID string) ([]*model.ModFile, error)
@@ -449,6 +475,55 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.GameSetting.Type(childComplexity), true
+
+	case "HostChartPoint.at":
+		if e.ComplexityRoot.HostChartPoint.At == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostChartPoint.At(childComplexity), true
+	case "HostChartPoint.cpuPeak":
+		if e.ComplexityRoot.HostChartPoint.CPUPeak == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostChartPoint.CPUPeak(childComplexity), true
+	case "HostChartPoint.cpuPercent":
+		if e.ComplexityRoot.HostChartPoint.CPUPercent == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostChartPoint.CPUPercent(childComplexity), true
+	case "HostChartPoint.diskUsed":
+		if e.ComplexityRoot.HostChartPoint.DiskUsed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostChartPoint.DiskUsed(childComplexity), true
+	case "HostChartPoint.load1":
+		if e.ComplexityRoot.HostChartPoint.Load1 == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostChartPoint.Load1(childComplexity), true
+	case "HostChartPoint.memoryUsed":
+		if e.ComplexityRoot.HostChartPoint.MemoryUsed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostChartPoint.MemoryUsed(childComplexity), true
+	case "HostChartPoint.networkReceived":
+		if e.ComplexityRoot.HostChartPoint.NetworkReceived == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostChartPoint.NetworkReceived(childComplexity), true
+	case "HostChartPoint.networkSent":
+		if e.ComplexityRoot.HostChartPoint.NetworkSent == nil {
+			break
+		}
+
+		return e.ComplexityRoot.HostChartPoint.NetworkSent(childComplexity), true
 
 	case "HostStats.at":
 		if e.ComplexityRoot.HostStats.At == nil {
@@ -787,6 +862,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Games(childComplexity), true
+	case "Query.hostChart":
+		if e.ComplexityRoot.Query.HostChart == nil {
+			break
+		}
+
+		args, err := ec.field_Query_hostChart_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.HostChart(childComplexity, args["range"].(model.ChartRange)), true
 	case "Query.hostHistory":
 		if e.ComplexityRoot.Query.HostHistory == nil {
 			break
@@ -823,6 +909,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Roles(childComplexity), true
+	case "Query.serverChart":
+		if e.ComplexityRoot.Query.ServerChart == nil {
+			break
+		}
+
+		args, err := ec.field_Query_serverChart_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.ServerChart(childComplexity, args["id"].(string), args["range"].(model.ChartRange)), true
 	case "Query.serverInfo":
 		if e.ComplexityRoot.Query.ServerInfo == nil {
 			break
@@ -860,6 +957,55 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RoleInfo.Role(childComplexity), true
+
+	case "ServerChartPoint.at":
+		if e.ComplexityRoot.ServerChartPoint.At == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerChartPoint.At(childComplexity), true
+	case "ServerChartPoint.cpuCores":
+		if e.ComplexityRoot.ServerChartPoint.CPUCores == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerChartPoint.CPUCores(childComplexity), true
+	case "ServerChartPoint.cpuPeak":
+		if e.ComplexityRoot.ServerChartPoint.CPUPeak == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerChartPoint.CPUPeak(childComplexity), true
+	case "ServerChartPoint.diskRead":
+		if e.ComplexityRoot.ServerChartPoint.DiskRead == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerChartPoint.DiskRead(childComplexity), true
+	case "ServerChartPoint.diskWritten":
+		if e.ComplexityRoot.ServerChartPoint.DiskWritten == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerChartPoint.DiskWritten(childComplexity), true
+	case "ServerChartPoint.memoryUsed":
+		if e.ComplexityRoot.ServerChartPoint.MemoryUsed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerChartPoint.MemoryUsed(childComplexity), true
+	case "ServerChartPoint.networkReceived":
+		if e.ComplexityRoot.ServerChartPoint.NetworkReceived == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerChartPoint.NetworkReceived(childComplexity), true
+	case "ServerChartPoint.networkSent":
+		if e.ComplexityRoot.ServerChartPoint.NetworkSent == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerChartPoint.NetworkSent(childComplexity), true
 
 	case "ServerInfo.builtAt":
 		if e.ComplexityRoot.ServerInfo.BuiltAt == nil {
@@ -1125,7 +1271,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "accounts.graphqls" "audit.graphqls" "console.graphqls" "games.graphqls" "host.graphqls" "mods.graphqls" "schema.graphqls" "servers.graphqls" "serverstats.graphqls" "twofactor.graphqls"
+//go:embed "accounts.graphqls" "audit.graphqls" "console.graphqls" "games.graphqls" "history.graphqls" "host.graphqls" "mods.graphqls" "schema.graphqls" "servers.graphqls" "serverstats.graphqls" "twofactor.graphqls"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -1141,6 +1287,7 @@ var sources = []*ast.Source{
 	{Name: "audit.graphqls", Input: sourceData("audit.graphqls"), BuiltIn: false},
 	{Name: "console.graphqls", Input: sourceData("console.graphqls"), BuiltIn: false},
 	{Name: "games.graphqls", Input: sourceData("games.graphqls"), BuiltIn: false},
+	{Name: "history.graphqls", Input: sourceData("history.graphqls"), BuiltIn: false},
 	{Name: "host.graphqls", Input: sourceData("host.graphqls"), BuiltIn: false},
 	{Name: "mods.graphqls", Input: sourceData("mods.graphqls"), BuiltIn: false},
 	{Name: "schema.graphqls", Input: sourceData("schema.graphqls"), BuiltIn: false},
@@ -1240,6 +1387,28 @@ func (ec *executionContext) childFields_GameSetting(ctx context.Context, field g
 	return nil, fmt.Errorf("no field named %q was found under type GameSetting", field.Name)
 }
 
+func (ec *executionContext) childFields_HostChartPoint(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "at":
+		return ec.fieldContext_HostChartPoint_at(ctx, field)
+	case "cpuPercent":
+		return ec.fieldContext_HostChartPoint_cpuPercent(ctx, field)
+	case "cpuPeak":
+		return ec.fieldContext_HostChartPoint_cpuPeak(ctx, field)
+	case "load1":
+		return ec.fieldContext_HostChartPoint_load1(ctx, field)
+	case "memoryUsed":
+		return ec.fieldContext_HostChartPoint_memoryUsed(ctx, field)
+	case "diskUsed":
+		return ec.fieldContext_HostChartPoint_diskUsed(ctx, field)
+	case "networkReceived":
+		return ec.fieldContext_HostChartPoint_networkReceived(ctx, field)
+	case "networkSent":
+		return ec.fieldContext_HostChartPoint_networkSent(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type HostChartPoint", field.Name)
+}
+
 func (ec *executionContext) childFields_HostStats(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "at":
@@ -1320,6 +1489,28 @@ func (ec *executionContext) childFields_RoleInfo(ctx context.Context, field grap
 		return ec.fieldContext_RoleInfo_permissions(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type RoleInfo", field.Name)
+}
+
+func (ec *executionContext) childFields_ServerChartPoint(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "at":
+		return ec.fieldContext_ServerChartPoint_at(ctx, field)
+	case "cpuCores":
+		return ec.fieldContext_ServerChartPoint_cpuCores(ctx, field)
+	case "cpuPeak":
+		return ec.fieldContext_ServerChartPoint_cpuPeak(ctx, field)
+	case "memoryUsed":
+		return ec.fieldContext_ServerChartPoint_memoryUsed(ctx, field)
+	case "networkReceived":
+		return ec.fieldContext_ServerChartPoint_networkReceived(ctx, field)
+	case "networkSent":
+		return ec.fieldContext_ServerChartPoint_networkSent(ctx, field)
+	case "diskRead":
+		return ec.fieldContext_ServerChartPoint_diskRead(ctx, field)
+	case "diskWritten":
+		return ec.fieldContext_ServerChartPoint_diskWritten(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ServerChartPoint", field.Name)
 }
 
 func (ec *executionContext) childFields_ServerInfo(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -1842,6 +2033,20 @@ func (ec *executionContext) field_Query_auditLog_args(ctx context.Context, rawAr
 	return args, nil
 }
 
+func (ec *executionContext) field_Query_hostChart_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "range",
+		func(ctx context.Context, v any) (model.ChartRange, error) {
+			return ec.unmarshalNChartRange2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐChartRange(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["range"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Query_mods_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -1853,6 +2058,28 @@ func (ec *executionContext) field_Query_mods_args(ctx context.Context, rawArgs m
 		return nil, err
 	}
 	args["serverId"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_serverChart_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "range",
+		func(ctx context.Context, v any) (model.ChartRange, error) {
+			return ec.unmarshalNChartRange2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐChartRange(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["range"] = arg1
 	return args, nil
 }
 
@@ -2704,6 +2931,190 @@ func (ec *executionContext) _GameSetting_max(ctx context.Context, field graphql.
 }
 func (ec *executionContext) fieldContext_GameSetting_max(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("GameSetting", field, false, false, "Int")
+}
+
+func (ec *executionContext) _HostChartPoint_at(ctx context.Context, field graphql.CollectedField, obj *model.HostChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostChartPoint_at(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.At, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostChartPoint_at(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostChartPoint", field, false, false, "String")
+}
+
+func (ec *executionContext) _HostChartPoint_cpuPercent(ctx context.Context, field graphql.CollectedField, obj *model.HostChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostChartPoint_cpuPercent(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CPUPercent, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostChartPoint_cpuPercent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostChartPoint_cpuPeak(ctx context.Context, field graphql.CollectedField, obj *model.HostChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostChartPoint_cpuPeak(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CPUPeak, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostChartPoint_cpuPeak(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostChartPoint_load1(ctx context.Context, field graphql.CollectedField, obj *model.HostChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostChartPoint_load1(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Load1, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostChartPoint_load1(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostChartPoint_memoryUsed(ctx context.Context, field graphql.CollectedField, obj *model.HostChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostChartPoint_memoryUsed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MemoryUsed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostChartPoint_memoryUsed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostChartPoint_diskUsed(ctx context.Context, field graphql.CollectedField, obj *model.HostChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostChartPoint_diskUsed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DiskUsed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostChartPoint_diskUsed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostChartPoint_networkReceived(ctx context.Context, field graphql.CollectedField, obj *model.HostChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostChartPoint_networkReceived(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NetworkReceived, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostChartPoint_networkReceived(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _HostChartPoint_networkSent(ctx context.Context, field graphql.CollectedField, obj *model.HostChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_HostChartPoint_networkSent(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NetworkSent, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_HostChartPoint_networkSent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("HostChartPoint", field, false, false, "Float")
 }
 
 func (ec *executionContext) _HostStats_at(ctx context.Context, field graphql.CollectedField, obj *model.HostStats) (ret graphql.Marshaler) {
@@ -4154,6 +4565,94 @@ func (ec *executionContext) fieldContext_Query_games(_ context.Context, field gr
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_hostChart(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_hostChart(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().HostChart(ctx, fc.Args["range"].(model.ChartRange))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.HostChartPoint) graphql.Marshaler {
+			return ec.marshalNHostChartPoint2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostChartPointᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_hostChart(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_HostChartPoint(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_hostChart_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_serverChart(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_serverChart(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().ServerChart(ctx, fc.Args["id"].(string), fc.Args["range"].(model.ChartRange))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.ServerChartPoint) graphql.Marshaler {
+			return ec.marshalNServerChartPoint2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐServerChartPointᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_serverChart(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ServerChartPoint(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_serverChart_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_hostStats(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -4446,6 +4945,190 @@ func (ec *executionContext) _RoleInfo_permissions(ctx context.Context, field gra
 }
 func (ec *executionContext) fieldContext_RoleInfo_permissions(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("RoleInfo", field, false, false, "String")
+}
+
+func (ec *executionContext) _ServerChartPoint_at(ctx context.Context, field graphql.CollectedField, obj *model.ServerChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerChartPoint_at(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.At, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerChartPoint_at(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerChartPoint", field, false, false, "String")
+}
+
+func (ec *executionContext) _ServerChartPoint_cpuCores(ctx context.Context, field graphql.CollectedField, obj *model.ServerChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerChartPoint_cpuCores(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CPUCores, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerChartPoint_cpuCores(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerChartPoint_cpuPeak(ctx context.Context, field graphql.CollectedField, obj *model.ServerChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerChartPoint_cpuPeak(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CPUPeak, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerChartPoint_cpuPeak(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerChartPoint_memoryUsed(ctx context.Context, field graphql.CollectedField, obj *model.ServerChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerChartPoint_memoryUsed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MemoryUsed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerChartPoint_memoryUsed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerChartPoint_networkReceived(ctx context.Context, field graphql.CollectedField, obj *model.ServerChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerChartPoint_networkReceived(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NetworkReceived, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerChartPoint_networkReceived(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerChartPoint_networkSent(ctx context.Context, field graphql.CollectedField, obj *model.ServerChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerChartPoint_networkSent(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NetworkSent, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerChartPoint_networkSent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerChartPoint_diskRead(ctx context.Context, field graphql.CollectedField, obj *model.ServerChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerChartPoint_diskRead(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DiskRead, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerChartPoint_diskRead(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerChartPoint", field, false, false, "Float")
+}
+
+func (ec *executionContext) _ServerChartPoint_diskWritten(ctx context.Context, field graphql.CollectedField, obj *model.ServerChartPoint) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerChartPoint_diskWritten(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DiskWritten, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ServerChartPoint_diskWritten(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerChartPoint", field, false, false, "Float")
 }
 
 func (ec *executionContext) _ServerInfo_version(ctx context.Context, field graphql.CollectedField, obj *model.ServerInfo) (ret graphql.Marshaler) {
@@ -6504,6 +7187,74 @@ func (ec *executionContext) _GameSetting(ctx context.Context, sel ast.SelectionS
 	return out
 }
 
+var hostChartPointImplementors = []string{"HostChartPoint"}
+
+func (ec *executionContext) _HostChartPoint(ctx context.Context, sel ast.SelectionSet, obj *model.HostChartPoint) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, hostChartPointImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("HostChartPoint")
+		case "at":
+			out.Values[i] = ec._HostChartPoint_at(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cpuPercent":
+			out.Values[i] = ec._HostChartPoint_cpuPercent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cpuPeak":
+			out.Values[i] = ec._HostChartPoint_cpuPeak(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "load1":
+			out.Values[i] = ec._HostChartPoint_load1(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "memoryUsed":
+			out.Values[i] = ec._HostChartPoint_memoryUsed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "diskUsed":
+			out.Values[i] = ec._HostChartPoint_diskUsed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "networkReceived":
+			out.Values[i] = ec._HostChartPoint_networkReceived(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "networkSent":
+			out.Values[i] = ec._HostChartPoint_networkSent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var hostStatsImplementors = []string{"HostStats"}
 
 func (ec *executionContext) _HostStats(ctx context.Context, sel ast.SelectionSet, obj *model.HostStats) graphql.Marshaler {
@@ -6938,6 +7689,18 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_games(ctx, field)
 				})
+		case "hostChart":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_hostChart(ctx, field)
+				})
+		case "serverChart":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_serverChart(ctx, field)
+				})
 		case "hostStats":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, true,
@@ -7017,6 +7780,74 @@ func (ec *executionContext) _RoleInfo(ctx context.Context, sel ast.SelectionSet,
 			}
 		case "permissions":
 			out.Values[i] = ec._RoleInfo_permissions(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var serverChartPointImplementors = []string{"ServerChartPoint"}
+
+func (ec *executionContext) _ServerChartPoint(ctx context.Context, sel ast.SelectionSet, obj *model.ServerChartPoint) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, serverChartPointImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ServerChartPoint")
+		case "at":
+			out.Values[i] = ec._ServerChartPoint_at(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cpuCores":
+			out.Values[i] = ec._ServerChartPoint_cpuCores(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cpuPeak":
+			out.Values[i] = ec._ServerChartPoint_cpuPeak(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "memoryUsed":
+			out.Values[i] = ec._ServerChartPoint_memoryUsed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "networkReceived":
+			out.Values[i] = ec._ServerChartPoint_networkReceived(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "networkSent":
+			out.Values[i] = ec._ServerChartPoint_networkSent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "diskRead":
+			out.Values[i] = ec._ServerChartPoint_diskRead(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "diskWritten":
+			out.Values[i] = ec._ServerChartPoint_diskWritten(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -7734,6 +8565,16 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
+func (ec *executionContext) unmarshalNChartRange2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐChartRange(ctx context.Context, v any) (model.ChartRange, error) {
+	var res model.ChartRange
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNChartRange2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐChartRange(ctx context.Context, sel ast.SelectionSet, v model.ChartRange) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) unmarshalNCreateServerInput2githubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐCreateServerInput(ctx context.Context, v any) (model.CreateServerInput, error) {
 	res, err := ec.unmarshalInputCreateServerInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -7823,6 +8664,30 @@ func (ec *executionContext) marshalNGameSetting2ᚖgithubᚗcomᚋironsquishyᚋ
 		return graphql.Null
 	}
 	return ec._GameSetting(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNHostChartPoint2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostChartPointᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.HostChartPoint) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNHostChartPoint2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostChartPoint(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNHostChartPoint2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostChartPoint(ctx context.Context, sel ast.SelectionSet, v *model.HostChartPoint) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "HostChartPoint!")
+		return graphql.Null
+	}
+	return ec._HostChartPoint(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNHostStats2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐHostStatsᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.HostStats) graphql.Marshaler {
@@ -7965,6 +8830,30 @@ func (ec *executionContext) marshalNRoleInfo2ᚖgithubᚗcomᚋironsquishyᚋlev
 		return graphql.Null
 	}
 	return ec._RoleInfo(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNServerChartPoint2ᚕᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐServerChartPointᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.ServerChartPoint) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNServerChartPoint2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐServerChartPoint(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNServerChartPoint2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐServerChartPoint(ctx context.Context, sel ast.SelectionSet, v *model.ServerChartPoint) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "ServerChartPoint!")
+		return graphql.Null
+	}
+	return ec._ServerChartPoint(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNServerInfo2ᚖgithubᚗcomᚋironsquishyᚋleviathanᚋinternalᚋgraphᚋmodelᚐServerInfo(ctx context.Context, sel ast.SelectionSet, v *model.ServerInfo) graphql.Marshaler {

@@ -28,6 +28,8 @@ them, each with only the permissions you give them.
   Operators and up.
 - **Server stats:** live CPU, memory, network and disk use of each game
   server, for everyone.
+- **Performance history:** charts of the last 24 hours and 7 days, for the
+  machine and each game server.
 - **One-line install:** a single static binary plus a systemd service.
 
 ## Install
@@ -285,6 +287,19 @@ subscription { serverStats(id: "1") { cpuCores memoryUsed networkSent diskWritte
 
 `cpuCores` counts busy cores: 1.5 means one and a half. The stream ends
 when the server stops.
+
+### Performance history
+
+```bash
+# The last 24 hours of one server (every role)
+curl -b cookies -H 'Content-Type: application/json' \
+  -d '{"query":"{ serverChart(id: \"1\", range: DAY) { at cpuCores cpuPeak memoryUsed } }"}' http://localhost:8080/graphql
+```
+
+`hostChart` does the same for the machine (Operator and up). `DAY` has one
+point per 5 minutes, `WEEK` one per 30 minutes. A gap means the server was
+stopped. Leviathan saves one row per minute for the machine and each running
+server, and deletes them after 7 days: about 4 MB with 5 servers.
 
 ## Configuration
 

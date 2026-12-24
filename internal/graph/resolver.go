@@ -18,6 +18,7 @@ import (
 	"github.com/ironsquishy/leviathan/internal/graph/model"
 	"github.com/ironsquishy/leviathan/internal/hoststats"
 	"github.com/ironsquishy/leviathan/internal/service"
+	"github.com/ironsquishy/leviathan/internal/store"
 )
 
 // userService is what the resolvers need from the user service.
@@ -65,6 +66,12 @@ type hostService interface {
 	Watch(ctx context.Context) (<-chan hoststats.Sample, error)
 }
 
+// historyService is what the resolvers need for the charts.
+type historyService interface {
+	Host(ctx context.Context, r service.ChartRange) ([]store.HostPoint, error)
+	Server(ctx context.Context, id int64, r service.ChartRange) ([]store.ServerPoint, error)
+}
+
 // Resolver holds the dependencies every resolver can use.
 type Resolver struct {
 	Users   userService
@@ -73,6 +80,7 @@ type Resolver struct {
 
 	TwoFactor twoFactorService
 	Host      hostService
+	History   historyService
 }
 
 // errInvalidID is returned for an ID that isn't a positive number.
@@ -247,4 +255,32 @@ func settingsMap(in []*model.SettingInput) (map[string]string, error) {
 		out[s.Key] = s.Value
 	}
 	return out, nil
+}
+
+// toModelHostPoint converts one point of the machine's chart.
+func toModelHostPoint(p store.HostPoint) *model.HostChartPoint {
+	return &model.HostChartPoint{
+		At:              p.At.Format(time.RFC3339),
+		CPUPercent:      p.CPUPercent,
+		CPUPeak:         p.CPUPeak,
+		Load1:           p.Load1,
+		MemoryUsed:      p.MemoryUsed,
+		DiskUsed:        p.DiskUsed,
+		NetworkReceived: p.NetReceived,
+		NetworkSent:     p.NetSent,
+	}
+}
+
+// toModelServerPoint converts one point of a game server's chart.
+func toModelServerPoint(p store.ServerPoint) *model.ServerChartPoint {
+	return &model.ServerChartPoint{
+		At:              p.At.Format(time.RFC3339),
+		CPUCores:        p.CPUCores,
+		CPUPeak:         p.CPUPeak,
+		MemoryUsed:      p.MemoryUsed,
+		NetworkReceived: p.NetReceived,
+		NetworkSent:     p.NetSent,
+		DiskRead:        p.DiskRead,
+		DiskWritten:     p.DiskWritten,
+	}
 }
