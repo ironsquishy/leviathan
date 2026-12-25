@@ -1,0 +1,65 @@
+.picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: var(--space-3);
+  font: 600 12px/1 var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Each game is a real radio button, hidden, inside a chamfered tile. */
+.tile {
+  --cut: var(--cut-md);
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-panel);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+  cursor: pointer;
+}
+
+.tile:hover {
+  box-shadow: inset 0 0 0 1px var(--color-muted);
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+}
+
+.name {
+  font: 700 20px/1.1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.meta {
+  font: 12px var(--font-mono);
+  color: var(--color-muted);
+}
+
+/* Picked, and keyboard focus: the tile lights up instead of the hidden radio. */
+.tile:has(.radio:checked) {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.tile:has(.radio:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

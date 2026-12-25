@@ -1,3 +1,5 @@
+import { LinkButton } from '../../components/Button/LinkButton'
+import { Can } from '../../components/Can/Can'
 import { Panel } from '../../components/Panel/Panel'
 import { PodCard } from '../../components/PodCard/PodCard'
 import { useServers } from '../../hooks/useServers'
@@ -8,7 +10,12 @@ export function PodsScreen() {
 
   return (
     <section className={styles.screen}>
-      <h1 style={{ fontSize: 36 }}>Pods</h1>
+      <header className={styles.header}>
+        <h1 style={{ fontSize: 36 }}>Pods</h1>
+        <Can permission="server.create">
+          <LinkButton to="/pods/new">New pod</LinkButton>
+        </Can>
+      </header>
 
       {/* Only the first load shows this; polling refreshes quietly. */}
       {loading && servers.length === 0 && <p className={styles.muted}>Scanning for pods...</p>}
@@ -23,9 +30,7 @@ export function PodsScreen() {
 
       {!loading && !error && servers.length === 0 && (
         <Panel label="No pods yet">
-          <p className={styles.muted}>
-            No game servers yet. Creating them from the dashboard comes in F8.
-          </p>
+          <p className={styles.muted}>No game servers yet.</p>
         </Panel>
       )}
 

@@ -10,6 +10,14 @@
   gap: var(--space-4);
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
 .muted {
   margin: 0;
   color: var(--color-muted);

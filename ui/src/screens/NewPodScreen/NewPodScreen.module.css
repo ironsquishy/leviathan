@@ -1,0 +1,40 @@
+.screen {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 720px;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Two columns of settings on wide screens, one on phones. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.error {
+  margin: 0;
+  padding: var(--space-3);
+  border-left: 3px solid var(--color-danger);
+  background: rgba(255, 77, 94, 0.08);
+  color: var(--color-danger);
+  font-size: 14px;
+}

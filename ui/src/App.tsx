@@ -4,6 +4,7 @@ import { Can } from './components/Can/Can'
 import { useAuth } from './hooks/useAuth'
 import { CrewScreen } from './screens/CrewScreen/CrewScreen'
 import { LoginScreen } from './screens/LoginScreen/LoginScreen'
+import { NewPodScreen } from './screens/NewPodScreen/NewPodScreen'
 import { NoAccessScreen } from './screens/NoAccessScreen/NoAccessScreen'
 import { NotFoundScreen } from './screens/NotFoundScreen/NotFoundScreen'
 import { PodsScreen } from './screens/PodsScreen/PodsScreen'
@@ -32,6 +33,14 @@ export default function App() {
           element={
             <Can permission="server.view" otherwise={<NoAccessScreen />}>
               <PodsScreen />
+            </Can>
+          }
+        />
+        <Route
+          path="pods/new"
+          element={
+            <Can permission="server.create" otherwise={<NoAccessScreen />}>
+              <NewPodScreen />
             </Can>
           }
         />

@@ -14,6 +14,8 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  query Games {\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n": typeof types.GamesDocument,
+    "\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n": typeof types.CreateServerDocument,
     "\n  query Me {\n    me {\n      id\n      username\n      role\n      permissions\n    }\n  }\n": typeof types.MeDocument,
     "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n": typeof types.ServerInfoDocument,
     "\n  subscription ServerStats($id: ID!) {\n    serverStats(id: $id) {\n      at\n      cpuCores\n      memoryUsed\n      memoryLimit\n    }\n  }\n": typeof types.ServerStatsDocument,
@@ -22,6 +24,8 @@ type Documents = {
     "\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": typeof types.StopServerDocument,
 };
 const documents: Documents = {
+    "\n  query Games {\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n": types.GamesDocument,
+    "\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n": types.CreateServerDocument,
     "\n  query Me {\n    me {\n      id\n      username\n      role\n      permissions\n    }\n  }\n": types.MeDocument,
     "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n": types.ServerInfoDocument,
     "\n  subscription ServerStats($id: ID!) {\n    serverStats(id: $id) {\n      at\n      cpuCores\n      memoryUsed\n      memoryLimit\n    }\n  }\n": types.ServerStatsDocument,
@@ -44,6 +48,14 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Games {\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n"): (typeof documents)["\n  query Games {\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
