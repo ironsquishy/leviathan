@@ -1,0 +1,46 @@
+.light {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 600 12px/1 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* A small diamond: a square turned 45°, in keeping with the angles. */
+.dot {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.ok {
+  color: var(--color-accent);
+}
+
+.ok .dot {
+  box-shadow: 0 0 8px currentColor;
+}
+
+.busy {
+  color: var(--color-warn);
+}
+
+.busy .dot {
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.off {
+  color: var(--color-muted);
+}
+
+.bad {
+  color: var(--color-danger);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}

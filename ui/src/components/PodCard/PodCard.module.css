@@ -1,0 +1,68 @@
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.name {
+  margin: 0;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-4) 0;
+  font-size: 14px;
+}
+
+.facts dt {
+  font: 600 12px/1.6 var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+/* Memory bar: the track is the line color, the fill shows how full. */
+.bar {
+  height: 4px;
+  margin-top: var(--space-1);
+  background: var(--color-line);
+}
+
+.fill {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 300ms;
+}
+
+/* Over 90% of the limit: amber, because the game is about to be killed. */
+.fill.high {
+  background: var(--color-warn);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.error {
+  margin: var(--space-3) 0 0;
+  color: var(--color-danger);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}

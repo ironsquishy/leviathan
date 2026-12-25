@@ -16,10 +16,18 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
 type Documents = {
     "\n  query Me {\n    me {\n      id\n      username\n      role\n      permissions\n    }\n  }\n": typeof types.MeDocument,
     "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n": typeof types.ServerInfoDocument,
+    "\n  subscription ServerStats($id: ID!) {\n    serverStats(id: $id) {\n      at\n      cpuCores\n      memoryUsed\n      memoryLimit\n    }\n  }\n": typeof types.ServerStatsDocument,
+    "\n  query Servers {\n    servers {\n      id\n      name\n      game\n      status\n      ports {\n        hostPort\n        protocol\n      }\n    }\n    games {\n      key\n      name\n    }\n  }\n": typeof types.ServersDocument,
+    "\n  mutation StartServer($id: ID!) {\n    startServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": typeof types.StartServerDocument,
+    "\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": typeof types.StopServerDocument,
 };
 const documents: Documents = {
     "\n  query Me {\n    me {\n      id\n      username\n      role\n      permissions\n    }\n  }\n": types.MeDocument,
     "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n": types.ServerInfoDocument,
+    "\n  subscription ServerStats($id: ID!) {\n    serverStats(id: $id) {\n      at\n      cpuCores\n      memoryUsed\n      memoryLimit\n    }\n  }\n": types.ServerStatsDocument,
+    "\n  query Servers {\n    servers {\n      id\n      name\n      game\n      status\n      ports {\n        hostPort\n        protocol\n      }\n    }\n    games {\n      key\n      name\n    }\n  }\n": types.ServersDocument,
+    "\n  mutation StartServer($id: ID!) {\n    startServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": types.StartServerDocument,
+    "\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": types.StopServerDocument,
 };
 
 /**
@@ -44,6 +52,22 @@ export function graphql(source: "\n  query Me {\n    me {\n      id\n      usern
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n"): (typeof documents)["\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription ServerStats($id: ID!) {\n    serverStats(id: $id) {\n      at\n      cpuCores\n      memoryUsed\n      memoryLimit\n    }\n  }\n"): (typeof documents)["\n  subscription ServerStats($id: ID!) {\n    serverStats(id: $id) {\n      at\n      cpuCores\n      memoryUsed\n      memoryLimit\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Servers {\n    servers {\n      id\n      name\n      game\n      status\n      ports {\n        hostPort\n        protocol\n      }\n    }\n    games {\n      key\n      name\n    }\n  }\n"): (typeof documents)["\n  query Servers {\n    servers {\n      id\n      name\n      game\n      status\n      ports {\n        hostPort\n        protocol\n      }\n    }\n    games {\n      key\n      name\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation StartServer($id: ID!) {\n    startServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n"): (typeof documents)["\n  mutation StartServer($id: ID!) {\n    startServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n"): (typeof documents)["\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};
