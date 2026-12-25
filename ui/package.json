@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "codegen": "graphql-codegen",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -b",
+    "fix": "prettier --write . && eslint --fix .",
+    "check": "prettier --check . && eslint . && tsc -b"
   },
   "dependencies": {
     "@apollo/client": "^4.3.12",
