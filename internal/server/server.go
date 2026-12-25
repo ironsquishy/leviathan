@@ -53,7 +53,7 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/health", handleHealth(d.DB, d.Docker))
 	mux.Handle("POST /graphql", d.GraphQL)
 	mux.Handle("GET /graphql", graphqlGET(d.GraphQL, d.Playground))
-	mux.Handle("GET /", http.FileServerFS(web.Dist()))
+	mux.Handle("GET /", handleSPA(web.Dist()))
 	mux.HandleFunc("POST /api/login", handleLogin(d.Auth, d.SecureCookies, newLoginLimits()))
 	mux.HandleFunc("POST /api/logout", handleLogout(d.Auth, d.SecureCookies))
 	if d.Mods != nil {

@@ -1,0 +1,27 @@
+.badge {
+  --cut: 4px;
+  display: inline-block;
+  padding: 3px 8px;
+  font: 600 11px/1.2 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-void);
+  background: var(--color-muted);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+
+/* Higher ranks stand out more. */
+.ADMIRAL {
+  background: var(--color-accent);
+}
+
+.CAPTAIN {
+  background: var(--color-warn);
+}

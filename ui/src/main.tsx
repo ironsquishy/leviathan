@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApolloProvider } from '@apollo/client/react'
+import { BrowserRouter } from 'react-router'
 
 // Self-hosted fonts: bundled into the build, no requests to Google.
 import '@fontsource/saira-stencil-one/400.css'
@@ -24,7 +25,9 @@ const client = createApolloClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ApolloProvider client={client}>
-      <App />
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
     </ApolloProvider>
   </StrictMode>,
 )

@@ -1,0 +1,133 @@
+/*
+  Desktop: top bar across, nav down the left, screen on the right.
+  Phone (under 768px): nav becomes a row of tabs under the top bar.
+*/
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'top top'
+    'nav main';
+}
+
+.top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+
+.logo {
+  flex: 1;
+  font-family: var(--font-heading);
+  font-size: 26px;
+  color: var(--color-accent);
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.nav {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-3);
+  border-right: 1px solid var(--color-line);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-left: 3px solid transparent;
+  color: var(--color-muted);
+  font: 700 16px/1 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--color-text);
+  background: rgba(63, 224, 240, 0.04);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* NavLink adds this class to the link for the current page. */
+.active {
+  color: var(--color-accent);
+  border-left-color: var(--color-accent);
+  background: rgba(63, 224, 240, 0.08);
+}
+
+.version {
+  margin-top: auto;
+  padding: var(--space-4);
+  font: 12px var(--font-mono);
+  color: var(--color-muted);
+}
+
+.main {
+  grid-area: main;
+  padding: var(--space-6);
+}
+
+@media (max-width: 767px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'top'
+      'nav'
+      'main';
+  }
+
+  .top {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .logo {
+    font-size: 20px;
+  }
+
+  .nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0 var(--space-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .link {
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+  }
+
+  .active {
+    border-bottom-color: var(--color-accent);
+  }
+
+  .version {
+    display: none;
+  }
+
+  .main {
+    padding: var(--space-4);
+  }
+}
