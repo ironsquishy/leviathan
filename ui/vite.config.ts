@@ -1,8 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// The Go server (leviathan serve --dev) listens here during development.
-const goServer = 'http://localhost:8080'
+// The Go server (leviathan serve --dev) during development. In Docker
+// (compose.dev.yaml) it's the api container instead of localhost.
+const goServer = process.env.LEVIATHAN_API ?? 'http://localhost:8080'
 
 export default defineConfig({
   plugins: [react()],

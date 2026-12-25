@@ -1,0 +1,64 @@
+# Local development in Docker: the Go API and the Vite UI, both reloading
+# when you save. Nothing to install but Docker.
+#
+#   make up     start everything, then open http://localhost:5173
+#   make down   stop and remove the containers
+#
+# This is for writing code. To try a built Leviathan, use compose.yaml.
+name: leviathan-dev
+
+services:
+  api:
+    image: golang:1.27-alpine
+    working_dir: /src
+    command: ["go", "run", "./cmd/leviathan", "serve", "--dev"]
+    environment:
+      LEVIATHAN_ADDR: :8080
+      # Same trick as compose.yaml: the data folder keeps its host path,
+      # because the host's Docker mounts mod folders into game containers.
+      LEVIATHAN_DATA_DIR: ${PWD}/data
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/src
+      - ${PWD}/data:${PWD}/data
+      # Lets Leviathan control Docker. As powerful as root on this machine.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Downloaded modules and compiled packages survive restarts, so a
+      # reload only recompiles what changed.
+      - go-mod:/go/pkg/mod
+      - go-build:/root/.cache/go-build
+    develop:
+      watch:
+        # Restart (and so recompile) when Go code or templates change.
+        - path: .
+          action: restart
+          ignore:
+            - ui/
+            - data/
+            - docs/
+            - bin/
+            - dist/
+            - .git/
+
+  ui:
+    image: node:26-alpine
+    working_dir: /app
+    # install is quick when nothing changed, and picks up new packages.
+    command: ["sh", "-c", "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0"]
+    environment:
+      # Vite's proxy sends /api and /graphql here (see vite.config.ts).
+      LEVIATHAN_API: http://api:8080
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./ui:/app
+      # Linux builds of the packages, kept apart from your Mac's node_modules.
+      - ui-modules:/app/node_modules
+    depends_on:
+      - api
+
+volumes:
+  go-mod:
+  go-build:
+  ui-modules:

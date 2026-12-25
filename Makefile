@@ -1,5 +1,5 @@
 # Tip: Makefiles need real tab characters for indentation.
-.PHONY: build build-linux run dev test vet fmt fmt-check ui-install ui-check check snapshot clean
+.PHONY: build build-linux run dev up down logs user test vet fmt fmt-check ui-install ui-check check snapshot clean
 
 # Stamp the version into the binary, the same way releases do.
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
@@ -7,6 +7,9 @@ COMMIT  := $(shell git rev-parse --short HEAD 2>/dev/null || echo none)
 DATE    := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 PKG     := github.com/ironsquishy/leviathan/internal/buildinfo
 LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).Date=$(DATE)
+
+# The Docker dev environment (see compose.dev.yaml).
+DEV_COMPOSE := docker compose -f compose.dev.yaml
 
 # Go folders that gofmt looks at (ui/ is Prettier's job).
 GO_DIRS := cmd internal web
@@ -29,6 +32,23 @@ dev:
 	go run ./cmd/leviathan serve --dev & \
 	npm --prefix ui run dev & \
 	wait
+
+# Same as dev, but in Docker. Reloads on save; Ctrl+C stops it.
+up:
+	$(DEV_COMPOSE) up --watch
+
+# Stop and remove the dev containers. Your data/ folder is kept.
+down:
+	$(DEV_COMPOSE) down
+
+# Follow the dev containers' output from another terminal.
+logs:
+	$(DEV_COMPOSE) logs -f
+
+# Make an account in the dev environment while it runs:
+#   make user name=deckhand role=CREW     (role is optional)
+user:
+	$(DEV_COMPOSE) exec api go run ./cmd/leviathan user create $(name) $(if $(role),--role $(role))
 
 test:
 	go test ./...
