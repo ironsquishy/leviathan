@@ -1,8 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell/AppShell'
+import { Can } from './components/Can/Can'
 import { useAuth } from './hooks/useAuth'
 import { CrewScreen } from './screens/CrewScreen/CrewScreen'
 import { LoginScreen } from './screens/LoginScreen/LoginScreen'
+import { NoAccessScreen } from './screens/NoAccessScreen/NoAccessScreen'
 import { NotFoundScreen } from './screens/NotFoundScreen/NotFoundScreen'
 import { PodsScreen } from './screens/PodsScreen/PodsScreen'
 import { SettingsScreen } from './screens/SettingsScreen/SettingsScreen'
@@ -25,8 +27,23 @@ export default function App() {
       {/* AppShell draws the frame; the child route fills its <Outlet />. */}
       <Route element={<AppShell />}>
         <Route index element={<Navigate to="/pods" replace />} />
-        <Route path="pods" element={<PodsScreen />} />
-        <Route path="crew" element={<CrewScreen />} />
+        <Route
+          path="pods"
+          element={
+            <Can permission="server.view" otherwise={<NoAccessScreen />}>
+              <PodsScreen />
+            </Can>
+          }
+        />
+        {/* Hiding the nav link isn't enough: someone could type /crew. */}
+        <Route
+          path="crew"
+          element={
+            <Can permission="users.view" otherwise={<NoAccessScreen />}>
+              <CrewScreen />
+            </Can>
+          }
+        />
         <Route path="settings" element={<SettingsScreen />} />
         <Route path="*" element={<NotFoundScreen />} />
       </Route>

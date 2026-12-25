@@ -2,13 +2,17 @@ import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
 import { useServerInfo } from '../../hooks/useServerInfo'
 import { cx } from '../../lib/cx'
+import { hasPermission, type Permission } from '../../lib/permissions'
 import { Button } from '../Button/Button'
 import { RoleBadge } from '../RoleBadge/RoleBadge'
 import styles from './AppShell.module.css'
 
-const NAV = [
-  { to: '/pods', label: 'Pods' },
-  { to: '/crew', label: 'Crew' },
+type NavItem = { to: string; label: string; permission?: Permission }
+
+// A link with a permission only shows for ranks that have it.
+const NAV: NavItem[] = [
+  { to: '/pods', label: 'Pods', permission: 'server.view' },
+  { to: '/crew', label: 'Crew', permission: 'users.view' },
   { to: '/settings', label: 'Settings' },
 ]
 
@@ -19,6 +23,11 @@ const NAV = [
 export function AppShell() {
   const { user, logout } = useAuth()
   const { info } = useServerInfo()
+
+  // Hooks can't be called inside a loop, so filter with the plain helper.
+  const links = NAV.filter(
+    (item) => !item.permission || hasPermission(user?.permissions, item.permission),
+  )
 
   return (
     <div className={styles.shell}>
@@ -36,7 +45,7 @@ export function AppShell() {
       </header>
 
       <nav className={styles.nav} aria-label="Main">
-        {NAV.map((item) => (
+        {links.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
