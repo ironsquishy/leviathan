@@ -19,7 +19,9 @@
     0 100%,
     0 var(--cut)
   );
-  transition: filter 120ms, background-color 120ms;
+  transition:
+    filter 120ms,
+    background-color 120ms;
 }
 
 /* clip-path would hide an outline, so focus is drawn inside the button. */

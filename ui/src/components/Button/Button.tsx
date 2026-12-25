@@ -11,17 +11,6 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
  * plus a variant. type defaults to "button" so it never submits a form
  * by accident; pass type="submit" when you mean it.
  */
-export function Button({
-  variant = 'primary',
-  type = 'button',
-  className,
-  ...rest
-}: ButtonProps) {
-  return (
-    <button
-      type={type}
-      className={cx(styles.button, styles[variant], className)}
-      {...rest}
-    />
-  )
+export function Button({ variant = 'primary', type = 'button', className, ...rest }: ButtonProps) {
+  return <button type={type} className={cx(styles.button, styles[variant], className)} {...rest} />
 }

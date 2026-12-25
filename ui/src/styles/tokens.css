@@ -4,9 +4,9 @@
 */
 :root {
   /* Surfaces */
-  --color-void: #07090d;   /* page background */
-  --color-panel: #0c1119;  /* panels and cards */
-  --color-line: #1a2230;   /* borders and dividers */
+  --color-void: #07090d; /* page background */
+  --color-panel: #0c1119; /* panels and cards */
+  --color-line: #1a2230; /* borders and dividers */
 
   /* Text */
   --color-text: #d7e0ea;
@@ -14,7 +14,7 @@
 
   /* Signals */
   --color-accent: #3fe0f0; /* primary actions, focus, "running" */
-  --color-warn: #f5a524;   /* warnings, "restarting" */
+  --color-warn: #f5a524; /* warnings, "restarting" */
   --color-danger: #ff4d5e; /* destructive actions, errors, "stopped" */
 
   /* Fonts */

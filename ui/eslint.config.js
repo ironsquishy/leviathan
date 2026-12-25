@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import prettier from 'eslint-config-prettier/flat'
 
 export default defineConfig([
   globalIgnores(['dist', 'src/api/gql']),
@@ -19,4 +20,6 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // Last: turns off ESLint rules that would fight Prettier's formatting.
+  prettier,
 ])
