@@ -22,6 +22,11 @@ type Documents = {
     "\n  query Servers {\n    servers {\n      id\n      name\n      game\n      status\n      ports {\n        hostPort\n        protocol\n      }\n    }\n    games {\n      key\n      name\n    }\n  }\n": typeof types.ServersDocument,
     "\n  mutation StartServer($id: ID!) {\n    startServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": typeof types.StartServerDocument,
     "\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": typeof types.StopServerDocument,
+    "\n  query ServerDetail {\n    servers {\n      id\n      name\n      game\n      status\n      createdAt\n      ports {\n        hostPort\n        containerPort\n        protocol\n      }\n      settings {\n        key\n        value\n      }\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n": typeof types.ServerDetailDocument,
+    "\n  query ServerChart($id: ID!, $range: ChartRange!) {\n    serverChart(id: $id, range: $range) {\n      at\n      cpuCores\n      cpuPeak\n      memoryUsed\n    }\n  }\n": typeof types.ServerChartDocument,
+    "\n  mutation UpdateServerSettings($id: ID!, $settings: [SettingInput!]!) {\n    updateServerSettings(id: $id, settings: $settings) {\n      id\n      status\n      settings {\n        key\n        value\n      }\n    }\n  }\n": typeof types.UpdateServerSettingsDocument,
+    "\n  mutation UpdateServerLimits($id: ID!, $limits: LimitsInput!) {\n    updateServerLimits(id: $id, limits: $limits) {\n      id\n      status\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n  }\n": typeof types.UpdateServerLimitsDocument,
+    "\n  mutation DeleteServer($id: ID!, $deleteData: Boolean!) {\n    deleteServer(id: $id, deleteData: $deleteData)\n  }\n": typeof types.DeleteServerDocument,
 };
 const documents: Documents = {
     "\n  query Games {\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n": types.GamesDocument,
@@ -32,6 +37,11 @@ const documents: Documents = {
     "\n  query Servers {\n    servers {\n      id\n      name\n      game\n      status\n      ports {\n        hostPort\n        protocol\n      }\n    }\n    games {\n      key\n      name\n    }\n  }\n": types.ServersDocument,
     "\n  mutation StartServer($id: ID!) {\n    startServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": types.StartServerDocument,
     "\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": types.StopServerDocument,
+    "\n  query ServerDetail {\n    servers {\n      id\n      name\n      game\n      status\n      createdAt\n      ports {\n        hostPort\n        containerPort\n        protocol\n      }\n      settings {\n        key\n        value\n      }\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n": types.ServerDetailDocument,
+    "\n  query ServerChart($id: ID!, $range: ChartRange!) {\n    serverChart(id: $id, range: $range) {\n      at\n      cpuCores\n      cpuPeak\n      memoryUsed\n    }\n  }\n": types.ServerChartDocument,
+    "\n  mutation UpdateServerSettings($id: ID!, $settings: [SettingInput!]!) {\n    updateServerSettings(id: $id, settings: $settings) {\n      id\n      status\n      settings {\n        key\n        value\n      }\n    }\n  }\n": types.UpdateServerSettingsDocument,
+    "\n  mutation UpdateServerLimits($id: ID!, $limits: LimitsInput!) {\n    updateServerLimits(id: $id, limits: $limits) {\n      id\n      status\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n  }\n": types.UpdateServerLimitsDocument,
+    "\n  mutation DeleteServer($id: ID!, $deleteData: Boolean!) {\n    deleteServer(id: $id, deleteData: $deleteData)\n  }\n": types.DeleteServerDocument,
 };
 
 /**
@@ -80,6 +90,26 @@ export function graphql(source: "\n  mutation StartServer($id: ID!) {\n    start
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n"): (typeof documents)["\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ServerDetail {\n    servers {\n      id\n      name\n      game\n      status\n      createdAt\n      ports {\n        hostPort\n        containerPort\n        protocol\n      }\n      settings {\n        key\n        value\n      }\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n"): (typeof documents)["\n  query ServerDetail {\n    servers {\n      id\n      name\n      game\n      status\n      createdAt\n      ports {\n        hostPort\n        containerPort\n        protocol\n      }\n      settings {\n        key\n        value\n      }\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ServerChart($id: ID!, $range: ChartRange!) {\n    serverChart(id: $id, range: $range) {\n      at\n      cpuCores\n      cpuPeak\n      memoryUsed\n    }\n  }\n"): (typeof documents)["\n  query ServerChart($id: ID!, $range: ChartRange!) {\n    serverChart(id: $id, range: $range) {\n      at\n      cpuCores\n      cpuPeak\n      memoryUsed\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateServerSettings($id: ID!, $settings: [SettingInput!]!) {\n    updateServerSettings(id: $id, settings: $settings) {\n      id\n      status\n      settings {\n        key\n        value\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateServerSettings($id: ID!, $settings: [SettingInput!]!) {\n    updateServerSettings(id: $id, settings: $settings) {\n      id\n      status\n      settings {\n        key\n        value\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateServerLimits($id: ID!, $limits: LimitsInput!) {\n    updateServerLimits(id: $id, limits: $limits) {\n      id\n      status\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateServerLimits($id: ID!, $limits: LimitsInput!) {\n    updateServerLimits(id: $id, limits: $limits) {\n      id\n      status\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeleteServer($id: ID!, $deleteData: Boolean!) {\n    deleteServer(id: $id, deleteData: $deleteData)\n  }\n"): (typeof documents)["\n  mutation DeleteServer($id: ID!, $deleteData: Boolean!) {\n    deleteServer(id: $id, deleteData: $deleteData)\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

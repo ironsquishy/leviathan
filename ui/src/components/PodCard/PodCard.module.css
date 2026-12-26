@@ -12,6 +12,15 @@
   overflow-wrap: anywhere;
 }
 
+.name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.name a:hover {
+  color: var(--color-accent);
+}
+
 .facts {
   display: grid;
   grid-template-columns: auto 1fr;

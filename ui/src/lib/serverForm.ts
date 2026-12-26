@@ -44,22 +44,38 @@ export function toLimits(memoryMB: string, cpuCores: string): LimitsInput {
 }
 
 /**
- * The first problem with the form, in words, or null when it's ready to
- * send. Go checks all of this again; checking here just answers faster.
+ * A server's saved settings as form values. Secret settings come back
+ * empty from Go, and sending an empty secret keeps the saved one.
  */
-export function validate(
-  game: Game,
-  name: string,
-  values: FormValues,
-  limits: LimitsInput,
-): string | null {
-  if (!NAME_PATTERN.test(name)) {
-    return 'Name: up to 32 lowercase letters, digits or dashes, starting with a letter or digit.'
-  }
+export function savedValues(game: Game, saved: { key: string; value: string }[]): FormValues {
+  const values = defaultValues(game)
+  for (const { key, value } of saved) values[key] = value
+  return values
+}
+
+/** Settings whose value differs from `before`: the edits to send. */
+export function editedSettings(values: FormValues, before: FormValues): SettingInput[] {
+  return Object.keys(values)
+    .filter((key) => values[key] !== before[key])
+    .map((key) => ({ key, value: values[key] }))
+}
+
+/**
+ * The first problem with the settings, or null. When editing, an empty
+ * secret is fine: it means "keep the saved one".
+ */
+export function validateSettings(game: Game, values: FormValues, editing = false): string | null {
   for (const s of game.settings) {
     if (s.accept && values[s.key] !== 'true') return `Tick “${s.label}” to continue.`
-    if (s.required && values[s.key] === '') return `${s.label} is required.`
+    if (s.required && values[s.key] === '' && !(editing && s.secret)) {
+      return `${s.label} is required.`
+    }
   }
+  return null
+}
+
+/** The first problem with the limits, or null. */
+export function validateLimits(values: FormValues, limits: LimitsInput): string | null {
   if (limits.memoryMB != null) {
     const min = minMemoryLimitMB(values)
     if (!Number.isInteger(limits.memoryMB) || limits.memoryMB < min) {
@@ -70,4 +86,21 @@ export function validate(
     return 'CPU limit: at least 0.1 cores.'
   }
   return null
+}
+
+/**
+ * The first problem with the new-pod form, in words, or null when it's
+ * ready to send. Go checks all of this again; checking here just answers
+ * faster.
+ */
+export function validate(
+  game: Game,
+  name: string,
+  values: FormValues,
+  limits: LimitsInput,
+): string | null {
+  if (!NAME_PATTERN.test(name)) {
+    return 'Name: up to 32 lowercase letters, digits or dashes, starting with a letter or digit.'
+  }
+  return validateSettings(game, values) ?? validateLimits(values, limits)
 }

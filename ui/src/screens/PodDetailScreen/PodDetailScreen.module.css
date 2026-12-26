@@ -1,0 +1,103 @@
+.screen {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 880px;
+}
+
+.back {
+  justify-self: start;
+  font: 600 12px/1 var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--color-accent);
+}
+
+.title {
+  margin: 0;
+  font-size: 36px;
+  overflow-wrap: anywhere;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* Label / value pairs, like the pod card. */
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-4) 0;
+  font-size: 14px;
+}
+
+.facts dt {
+  font: 600 12px/1.6 var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Two columns on wide screens, one on phones. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.footnote {
+  margin-top: var(--space-3);
+}
+
+.error {
+  margin: 0;
+  padding: var(--space-3);
+  border-left: 3px solid var(--color-danger);
+  background: rgba(255, 77, 94, 0.08);
+  color: var(--color-danger);
+  font-size: 14px;
+}
+
+/* Day / Week switch: two buttons, the pressed one lit. */
+.toggle {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.toggle button[aria-pressed='false'] {
+  opacity: 0.6;
+}

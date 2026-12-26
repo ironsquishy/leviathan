@@ -7,6 +7,7 @@ import { LoginScreen } from './screens/LoginScreen/LoginScreen'
 import { NewPodScreen } from './screens/NewPodScreen/NewPodScreen'
 import { NoAccessScreen } from './screens/NoAccessScreen/NoAccessScreen'
 import { NotFoundScreen } from './screens/NotFoundScreen/NotFoundScreen'
+import { PodDetailScreen } from './screens/PodDetailScreen/PodDetailScreen'
 import { PodsScreen } from './screens/PodsScreen/PodsScreen'
 import { SettingsScreen } from './screens/SettingsScreen/SettingsScreen'
 
@@ -41,6 +42,14 @@ export default function App() {
           element={
             <Can permission="server.create" otherwise={<NoAccessScreen />}>
               <NewPodScreen />
+            </Can>
+          }
+        />
+        <Route
+          path="pods/:id"
+          element={
+            <Can permission="server.view" otherwise={<NoAccessScreen />}>
+              <PodDetailScreen />
             </Can>
           }
         />

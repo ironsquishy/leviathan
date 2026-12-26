@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { ServersQuery } from '../../api/gql/graphql'
 import { useServerControl } from '../../hooks/useServerControl'
 import { useServerStats } from '../../hooks/useServerStats'
@@ -29,7 +30,10 @@ export function PodCard({ server, gameName }: PodCardProps) {
   return (
     <Panel label={gameName} accent={server.status === 'RUNNING'}>
       <div className={styles.head}>
-        <h2 className={styles.name}>{server.name}</h2>
+        <h2 className={styles.name}>
+          {/* The name opens the pod's own page. */}
+          <Link to={`/pods/${server.id}`}>{server.name}</Link>
+        </h2>
         <StatusLight status={server.status} />
       </div>
 
