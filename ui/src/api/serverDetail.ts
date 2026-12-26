@@ -29,6 +29,7 @@ const detailQuery = /* GraphQL */ `
     games {
       key
       name
+      hasConsole
       settings {
         key
         label

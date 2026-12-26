@@ -3,6 +3,7 @@ import { LinkButton } from '../../components/Button/LinkButton'
 import { Can } from '../../components/Can/Can'
 import { Panel } from '../../components/Panel/Panel'
 import { useServerDetail } from '../../hooks/useServerDetail'
+import { ConsolePanel } from './ConsolePanel'
 import { DeletePanel } from './DeletePanel'
 import { HistoryPanel } from './HistoryPanel'
 import { LimitsPanel } from './LimitsPanel'
@@ -10,7 +11,7 @@ import { OverviewPanel } from './OverviewPanel'
 import { SettingsPanel } from './SettingsPanel'
 import styles from './PodDetailScreen.module.css'
 
-/** One pod: overview, history, then settings, limits and delete by permission. */
+/** One pod: overview, console, history, then settings, limits and delete by permission. */
 export function PodDetailScreen() {
   // The :id part of the address, e.g. "3" for /pods/3.
   const { id = '' } = useParams()
@@ -42,6 +43,7 @@ export function PodDetailScreen() {
   // changes, and React starts that form fresh from the new values.
   const settingsKey = server.settings.map((s) => `${s.key}=${s.value}`).join('&')
   const limitsKey = `${server.limits.memoryMB}/${server.limits.cpuCores}`
+  const running = server.status === 'RUNNING'
 
   return (
     <section className={styles.screen}>
@@ -51,6 +53,14 @@ export function PodDetailScreen() {
       <h1 className={styles.title}>{server.name}</h1>
 
       <OverviewPanel server={server} gameName={game.name} />
+      {/* A stopped pod's log stream ends; the key remounts the console when
+          it starts again, so a fresh stream begins. */}
+      <ConsolePanel
+        key={running ? 'live' : 'stopped'}
+        id={server.id}
+        running={running}
+        hasConsole={game.hasConsole}
+      />
       <HistoryPanel id={server.id} memoryLimitMB={server.limits.memoryMB ?? null} />
 
       <Can permission="server.config">
