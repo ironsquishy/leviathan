@@ -7,11 +7,12 @@ import { ConsolePanel } from './ConsolePanel'
 import { DeletePanel } from './DeletePanel'
 import { HistoryPanel } from './HistoryPanel'
 import { LimitsPanel } from './LimitsPanel'
+import { ModsPanel } from './ModsPanel'
 import { OverviewPanel } from './OverviewPanel'
 import { SettingsPanel } from './SettingsPanel'
 import styles from './PodDetailScreen.module.css'
 
-/** One pod: overview, console, history, then settings, limits and delete by permission. */
+/** One pod: overview, console, history, mods, then settings, limits and delete by permission. */
 export function PodDetailScreen() {
   // The :id part of the address, e.g. "3" for /pods/3.
   const { id = '' } = useParams()
@@ -62,6 +63,8 @@ export function PodDetailScreen() {
         hasConsole={game.hasConsole}
       />
       <HistoryPanel id={server.id} memoryLimitMB={server.limits.memoryMB ?? null} />
+      {/* Only games with a mods folder get the panel. */}
+      {game.hasMods && <ModsPanel id={server.id} running={running} help={game.modsHelp} />}
 
       <Can permission="server.config">
         <SettingsPanel key={settingsKey} server={server} game={game} />

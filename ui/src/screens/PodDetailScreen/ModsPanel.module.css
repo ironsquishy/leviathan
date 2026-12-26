@@ -1,0 +1,86 @@
+/* One row per file: name and details on the left, Delete on the right. */
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-void);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+.file {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font: 600 14px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  font: 12px var(--font-mono);
+  color: var(--color-muted);
+}
+
+.rowActions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* The upload area: a dashed box that holds the file picker. */
+.upload {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--color-line);
+}
+
+/* The real file input is hidden; its <label> is styled as the button.
+   sr-only keeps it reachable by keyboard and screen readers. */
+.pick {
+  justify-self: start;
+}
+
+.input:focus-visible + .pick {
+  box-shadow: inset 0 0 0 2px var(--color-text);
+}
+
+/* The progress bar: a thin track with an accent fill. */
+.progress {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  background: var(--color-line);
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--color-line);
+}
+
+.progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+
+.progress::-moz-progress-bar {
+  background: var(--color-accent);
+}
+
+.uploadRow {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}

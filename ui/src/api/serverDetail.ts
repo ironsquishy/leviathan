@@ -30,6 +30,8 @@ const detailQuery = /* GraphQL */ `
       key
       name
       hasConsole
+      hasMods
+      modsHelp
       settings {
         key
         label
