@@ -16,6 +16,12 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
 type Documents = {
     "\n  subscription ServerLogs($id: ID!, $tail: Int!) {\n    serverLogs(id: $id, tail: $tail)\n  }\n": typeof types.ServerLogsDocument,
     "\n  mutation SendCommand($id: ID!, $command: String!) {\n    sendCommand(id: $id, command: $command)\n  }\n": typeof types.SendCommandDocument,
+    "\n  query Users {\n    users {\n      id\n      username\n      role\n      createdAt\n    }\n  }\n": typeof types.UsersDocument,
+    "\n  query Roles {\n    roles {\n      role\n      permissions\n    }\n  }\n": typeof types.RolesDocument,
+    "\n  mutation SetUserRole($id: ID!, $role: Role!) {\n    setUserRole(id: $id, role: $role) {\n      id\n      role\n    }\n  }\n": typeof types.SetUserRoleDocument,
+    "\n  mutation CreateUser($username: String!, $role: Role!) {\n    createUser(username: $username, role: $role) {\n      user {\n        id\n        username\n      }\n      passphrase\n    }\n  }\n": typeof types.CreateUserDocument,
+    "\n  mutation ResetPassphrase($id: ID!) {\n    resetPassphrase(id: $id) {\n      user {\n        id\n        username\n      }\n      passphrase\n    }\n  }\n": typeof types.ResetPassphraseDocument,
+    "\n  mutation DeleteUser($id: ID!) {\n    deleteUser(id: $id)\n  }\n": typeof types.DeleteUserDocument,
     "\n  query Games {\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n": typeof types.GamesDocument,
     "\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n": typeof types.CreateServerDocument,
     "\n  query Me {\n    me {\n      id\n      username\n      role\n      permissions\n    }\n  }\n": typeof types.MeDocument,
@@ -35,6 +41,12 @@ type Documents = {
 const documents: Documents = {
     "\n  subscription ServerLogs($id: ID!, $tail: Int!) {\n    serverLogs(id: $id, tail: $tail)\n  }\n": types.ServerLogsDocument,
     "\n  mutation SendCommand($id: ID!, $command: String!) {\n    sendCommand(id: $id, command: $command)\n  }\n": types.SendCommandDocument,
+    "\n  query Users {\n    users {\n      id\n      username\n      role\n      createdAt\n    }\n  }\n": types.UsersDocument,
+    "\n  query Roles {\n    roles {\n      role\n      permissions\n    }\n  }\n": types.RolesDocument,
+    "\n  mutation SetUserRole($id: ID!, $role: Role!) {\n    setUserRole(id: $id, role: $role) {\n      id\n      role\n    }\n  }\n": types.SetUserRoleDocument,
+    "\n  mutation CreateUser($username: String!, $role: Role!) {\n    createUser(username: $username, role: $role) {\n      user {\n        id\n        username\n      }\n      passphrase\n    }\n  }\n": types.CreateUserDocument,
+    "\n  mutation ResetPassphrase($id: ID!) {\n    resetPassphrase(id: $id) {\n      user {\n        id\n        username\n      }\n      passphrase\n    }\n  }\n": types.ResetPassphraseDocument,
+    "\n  mutation DeleteUser($id: ID!) {\n    deleteUser(id: $id)\n  }\n": types.DeleteUserDocument,
     "\n  query Games {\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n": types.GamesDocument,
     "\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n": types.CreateServerDocument,
     "\n  query Me {\n    me {\n      id\n      username\n      role\n      permissions\n    }\n  }\n": types.MeDocument,
@@ -74,6 +86,30 @@ export function graphql(source: "\n  subscription ServerLogs($id: ID!, $tail: In
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SendCommand($id: ID!, $command: String!) {\n    sendCommand(id: $id, command: $command)\n  }\n"): (typeof documents)["\n  mutation SendCommand($id: ID!, $command: String!) {\n    sendCommand(id: $id, command: $command)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Users {\n    users {\n      id\n      username\n      role\n      createdAt\n    }\n  }\n"): (typeof documents)["\n  query Users {\n    users {\n      id\n      username\n      role\n      createdAt\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Roles {\n    roles {\n      role\n      permissions\n    }\n  }\n"): (typeof documents)["\n  query Roles {\n    roles {\n      role\n      permissions\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetUserRole($id: ID!, $role: Role!) {\n    setUserRole(id: $id, role: $role) {\n      id\n      role\n    }\n  }\n"): (typeof documents)["\n  mutation SetUserRole($id: ID!, $role: Role!) {\n    setUserRole(id: $id, role: $role) {\n      id\n      role\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateUser($username: String!, $role: Role!) {\n    createUser(username: $username, role: $role) {\n      user {\n        id\n        username\n      }\n      passphrase\n    }\n  }\n"): (typeof documents)["\n  mutation CreateUser($username: String!, $role: Role!) {\n    createUser(username: $username, role: $role) {\n      user {\n        id\n        username\n      }\n      passphrase\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ResetPassphrase($id: ID!) {\n    resetPassphrase(id: $id) {\n      user {\n        id\n        username\n      }\n      passphrase\n    }\n  }\n"): (typeof documents)["\n  mutation ResetPassphrase($id: ID!) {\n    resetPassphrase(id: $id) {\n      user {\n        id\n        username\n      }\n      passphrase\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeleteUser($id: ID!) {\n    deleteUser(id: $id)\n  }\n"): (typeof documents)["\n  mutation DeleteUser($id: ID!) {\n    deleteUser(id: $id)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

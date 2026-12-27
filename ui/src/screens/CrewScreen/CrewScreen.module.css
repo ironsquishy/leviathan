@@ -1,0 +1,157 @@
+.screen {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 880px;
+}
+
+.title {
+  margin: 0;
+  font-size: 36px;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.error {
+  margin: 0;
+  padding: var(--space-3);
+  border-left: 3px solid var(--color-danger);
+  background: rgba(255, 77, 94, 0.08);
+  color: var(--color-danger);
+  font-size: 14px;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Tables: scroll sideways inside the panel when the screen is narrow. */
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table thead th {
+  font: 600 12px/1.6 var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.name {
+  font: 600 14px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* A small "you" tag next to your own name. */
+.you {
+  margin-left: var(--space-2);
+  padding: 1px 6px;
+  border: 1px solid var(--color-accent);
+  font: 600 10px/1.4 var(--font-mono);
+  color: var(--color-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.rowError {
+  display: block;
+  margin-top: var(--space-1);
+  font: 12px var(--font-ui);
+  color: var(--color-danger);
+}
+
+.date {
+  font: 12px var(--font-mono);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.rowActions {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+/* The rank dropdown in a row: small, dark, square like the inputs. */
+.select {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: var(--color-void);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-text);
+  font: 600 13px var(--font-mono);
+}
+
+.select:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+/* Ranks table */
+.table .center {
+  text-align: center;
+}
+
+.permission {
+  font-weight: 400;
+  color: var(--color-text);
+}
+
+.yes {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.no {
+  color: var(--color-muted);
+}
+
+/* The one-time passphrase, big and easy to select. */
+.handover {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.secret {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-void);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  font: 600 18px var(--font-mono);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
