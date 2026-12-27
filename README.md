@@ -1,152 +1,173 @@
 # Leviathan
 
-A self-hosted dashboard for running game servers with friends. Leviathan
-runs on a Linux machine, starts each game server in its own Docker
-container, and lets the people you invite start, stop, configure and mod
-them, each with only the permissions you give them.
+**Host game servers for your friends from your own Linux machine.**
 
-> **Status:** the server and its GraphQL API are done; the web dashboard is
-> being built next. Until then you use Leviathan through the GraphQL
-> playground or `curl`.
+Leviathan is a self-hosted web dashboard for game servers. Install it on a
+Linux box, open it in your browser, and start a Minecraft, Valheim or
+Project Zomboid server in a couple of clicks. Invite your friends, give each
+of them a rank, and they can start, stop, configure and mod the servers you
+allow, without ever touching a terminal.
+
+[![CI](https://github.com/ironsquishy/leviathan/actions/workflows/ci.yaml/badge.svg)](https://github.com/ironsquishy/leviathan/actions/workflows/ci.yaml)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE.md)
+
+> **Status: early, and in active development.** The server and the
+> dashboard work, and they've been tested end to end: install on a fresh
+> Ubuntu machine, create a Minecraft server, join it from another PC. There
+> is no packaged release yet; the first one (v0.1.0) is coming. Until then,
+> [build it from source](#install-from-source).
+
+## Why Leviathan
+
+- **Your hardware, your rules.** No monthly hosting bill and no third party
+  holding your worlds. Everything runs on a machine you own.
+
+- **Friends can help run things.** Five ranks, from Admiral (the owner) down
+  to Visitor, decide who can start servers, use the console, change
+  settings or invite others.
+
+- **Secure by default.** Logins need HTTPS, passwords are hashed with
+  Argon2id, two-factor login is built in, and every action is written to an
+  audit log.
+
+- **Nothing to babysit.** Each game server runs in its own Docker container,
+  so one crashing or misbehaving server can't take the others down.
 
 ## Features
 
-- **Games:** Minecraft (Java), Valheim and Project Zomboid built in. Add
-  more with a YAML file, no rebuild needed.
-- **One container per server:** saves live in Docker volumes and survive
-  updates, setting changes and restarts.
-- **Settings:** each game's settings are typed (text, number, yes/no, list),
-  checked, and applied by recreating the container.
-- **Live console:** stream logs and send commands (Minecraft via RCON).
-- **Mods:** upload and delete mod files per server (Minecraft, Valheim).
-- **Roles:** five roles, from Admiral (owner) to Visitor.
-- **Secure login:** Argon2id passwords, optional two-factor login, HttpOnly
-  session cookies, rate limiting.
-- **Audit log:** every login, server change, console command and role
-  change, with who, when and from which IP. Kept 90 days.
-- **Host stats:** live CPU, memory, disk and network use of the machine, for
-  Operators and up.
-- **Server stats:** live CPU, memory, network and disk use of each game
-  server, for everyone.
-- **Resource limits:** cap the memory and CPU of each server, so a busy one
-  can't slow down the others.
-- **Performance history:** charts of the last 24 hours and 7 days, for the
-  machine and each game server.
-- **One-line install:** a single static binary plus a systemd service.
+- **Pods dashboard:** every server at a glance with its status, live CPU and
+  memory, and one-click Start and Stop.
+
+- **New server form:** pick a game and fill in its settings (world name,
+  difficulty, player limit and so on). The form is built from the game's
+  template, so new games get a form automatically.
+
+- **Live console:** watch the server log as it happens and send commands
+  (Minecraft via RCON).
+
+- **Mods:** upload and remove mod files from the browser (Minecraft with
+  Fabric, Forge or NeoForge; Valheim with BepInEx).
+
+- **Performance history:** charts of the last 24 hours and 7 days for each
+  server and for the machine.
+
+- **Resource limits:** cap each server's memory and CPU, so a busy one
+  can't slow the rest down.
+
+- **Crew management:** invite friends with a one-time passphrase, change
+  their rank, or reset their access.
+
+- **Account security:** change your passphrase, and turn on two-factor login
+  with any authenticator app, with recovery codes.
+
+- **Audit log:** every login, server change, console command and rank
+  change, with who, when and from where. Kept for 90 days.
+
+- **Host stats:** live CPU, memory, disk and network gauges for the whole
+  machine.
+
+- **Bring your own games:** add any game that has a Docker image with a
+  short YAML file. No rebuild needed.
+
+## Supported games
+
+| Game | Console commands | Mod uploads |
+| --- | :-: | :-: |
+| Minecraft (Java) | ✓ | ✓ |
+| Valheim | | ✓ |
+| Project Zomboid | | |
+
+More games can be added with a template: see
+[Adding a game](docs/CONFIGURATION.md#adding-a-game).
+
+## Requirements
+
+- A 64-bit Linux machine (amd64 or arm64) with systemd.
+
+- [Docker Engine](https://docs.docker.com/engine/install/).
+
+- Enough RAM for the games you want to run. Leviathan itself is small; a
+  Minecraft server typically wants 2 to 4 GB.
 
 ## Install
 
-You need a Linux machine (amd64 or arm64) with systemd and
-[Docker](https://docs.docker.com/engine/install/).
+Once the first release is out, installing is one command on your Linux
+machine:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ironsquishy/leviathan/main/install.sh | sudo sh
 ```
 
-The script downloads the latest release, checks its SHA-256 checksum,
-creates a `leviathan` system user, writes `/etc/leviathan/config.toml` and
-starts the `leviathan` service. Run it again to upgrade; your config and
-data are kept. To install a specific version:
+The script downloads the release, checks its SHA-256 checksum, creates a
+`leviathan` system user, writes `/etc/leviathan/config.toml` and starts the
+`leviathan` service. Run it again to upgrade; your config and data are
+kept.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/ironsquishy/leviathan/main/install.sh | sudo LEVIATHAN_VERSION=v0.1.0 sh
-```
+### Install from source
 
-### Create the first account
-
-The first account becomes the **Admiral** (owner):
-
-```bash
-sudo -u leviathan leviathan user create alice
-```
-
-### Make it reachable over HTTPS
-
-Leviathan listens on `127.0.0.1:8080` only, and logins require HTTPS. Put a
-reverse proxy in front. [Caddy](https://caddyserver.com) gets a certificate
-automatically:
-
-```bash
-caddy reverse-proxy --from games.example.com --to 127.0.0.1:8080
-```
-
-Point the domain's DNS at the machine and open ports 80 and 443, plus each
-game's port (for example 25565/tcp for Minecraft).
-
-A proxy on the same machine needs no further setup. If yours runs elsewhere,
-see [Trusted proxies](#trusted-proxies).
-
-### Manage the service
-
-```bash
-systemctl status leviathan
-journalctl -u leviathan -f
-sudo systemctl restart leviathan
-```
-
-### Update
-
-```bash
-leviathan update --check      # is there a newer release?
-sudo leviathan update         # download, verify, replace, restart
-sudo leviathan update --version v0.1.0   # a specific release (also downgrades)
-```
-
-Config, accounts and game servers are kept. Running `install.sh` again
-does the same.
-
-### Uninstall
-
-```bash
-sudo leviathan uninstall            # remove the program and service, keep data
-sudo leviathan uninstall --purge    # also delete every game server, save, mod,
-                                    # account and the config
-```
-
-It lists what it will remove and asks you to type `yes` first (skip with
-`--yes`). With `--purge`, game servers are removed from Docker before any
-files, so if Docker is down nothing is deleted and you can retry.
-
-## Try it locally with Docker
-
-No install needed, just Docker. This runs Leviathan in a container that
-controls your machine's Docker, so game servers start next to it.
+Until then, build the release archive yourself. On any computer with
+[Go 1.27](https://go.dev/dl/), [Node.js](https://nodejs.org) 20.19+ or
+22.12+, and `make`:
 
 ```bash
 git clone https://github.com/ironsquishy/leviathan.git
 cd leviathan
-docker compose up --build -d
-docker compose exec leviathan leviathan user create admin
+make dist
 ```
 
-Then open <http://localhost:8080/graphql> for the playground (see
-[Using the API](#using-the-api)). Data is kept in `./data`.
+That builds the dashboard and the Linux binaries into `dist/`. Copy the
+archive for your machine, `checksums.txt` and `install.sh` to the Linux
+machine, then run the installer there:
 
 ```bash
-docker compose logs -f     # Leviathan's logs
-docker compose down        # stop Leviathan (game servers keep running)
+sudo LEVIATHAN_ARCHIVE=./leviathan_linux_amd64.tar.gz sh install.sh
 ```
 
-Notes:
+### Create your account
 
-- The compose file runs `serve --dev`, so it's for local testing only.
-- Mounting the Docker socket gives the container root-level control of
-  your machine.
-- Run `docker compose` from the repo folder: `./data` must have the same
-  path inside and outside the container, so mods folders mount correctly.
-
-## Accounts and roles
+The first account becomes the **Admiral**, the owner:
 
 ```bash
-leviathan user create bob                  # prompts for a password; role VISITOR
-leviathan user create carol --role CREW
-leviathan user role bob OPERATOR
-leviathan user role carol ADMIRAL          # hands ownership to carol
-leviathan user passphrase carol            # new passphrase, logs carol out everywhere
-leviathan user reset-2fa carol             # turns off carol's two-factor login
+sudo -u leviathan leviathan user create yourname
 ```
 
-On an installed machine, prefix these with `sudo -u leviathan`.
+## Open the dashboard
+
+Leviathan listens on `127.0.0.1:8080`, so only the machine itself can reach
+it at first. Logins need HTTPS, which browsers only skip for `localhost`.
+Pick whichever of these fits:
+
+- **Just you, for now: an SSH tunnel.** From your own computer, run
+  `ssh -L 8080:127.0.0.1:8080 you@your-machine` and open
+  <http://localhost:8080>.
+
+- **You and friends on a private network: Tailscale.** With
+  [Tailscale](https://tailscale.com) on the machine,
+  `sudo tailscale serve --bg 8080` gives the dashboard an HTTPS address that
+  only people on your tailnet can open.
+
+- **Anyone with the link: a reverse proxy and a domain.**
+  [Caddy](https://caddyserver.com) gets a certificate automatically. Point
+  your domain's DNS at the machine, open ports 80 and 443, then run:
+
+  ```bash
+  caddy reverse-proxy --from games.example.com --to 127.0.0.1:8080
+  ```
+
+  If the proxy runs on another machine, see
+  [Trusted proxies](docs/CONFIGURATION.md#trusted-proxies).
+
+### Let friends join your games
+
+The dashboard and the games are separate. Players connect straight to the
+game's port, for example `your-machine:25565` for Minecraft. On your home
+network that just works (allow the port if the machine has a firewall,
+such as `sudo ufw allow 25565/tcp`). For friends outside your network,
+forward the game's port on your router, or have them join your tailnet.
+
+## Ranks
+
+Invite friends from the Crew page and give each a rank:
 
 | Permission | Admiral | Captain | Operator | Crew | Visitor |
 | --- | :-: | :-: | :-: | :-: | :-: |
@@ -155,263 +176,92 @@ On an installed machine, prefix these with `sudo -u leviathan`.
 | Console commands | ✓ | ✓ | ✓ | | |
 | Change settings and limits | ✓ | ✓ | | | |
 | Upload and delete mods | ✓ | ✓ | | | |
-| View users | ✓ | ✓ | ✓ | | |
-| Change user roles | ✓ | ✓ | | | |
+| View crew | ✓ | ✓ | ✓ | | |
+| Change ranks | ✓ | ✓ | | | |
 | See host stats | ✓ | ✓ | ✓ | | |
 | Read the audit log | ✓ | ✓ | | | |
 | Create and delete servers | ✓ | | | | |
 
-There is exactly one Admiral. Ownership moves only with
-`leviathan user role <name> ADMIRAL`.
+There is exactly one Admiral. You can only manage accounts ranked below
+your own, and nobody changes their own rank. Ownership moves only on the
+machine, with `leviathan user role <name> ADMIRAL`.
 
-In the dashboard you can only add, change, reset or delete accounts whose
-role is below yours: the Admiral manages Captains and down, a Captain
-manages Operators and down. Nobody changes their own role, and the
-Admiral's account is changed only on the machine, so a forgotten Admiral
-passphrase is fixed with `leviathan user passphrase`.
-
-## Using the API
-
-Leviathan's API is GraphQL at `/graphql`. With `serve --dev` (and the
-Docker setup above) a playground runs at the same address in the browser:
-log in first with `POST /api/login`, then try:
-
-```graphql
-# What can I host?
-{ games { key name hasConsole hasMods settings { key label type default options } } }
-
-# Create a Minecraft server (Admiral only). The EULA must be accepted.
-mutation {
-  createServer(input: {
-    name: "survival"
-    game: "minecraft"
-    settings: [{ key: "eula", value: "true" }, { key: "difficulty", value: "hard" }]
-  }) { id name status }
-}
-
-# Start it, and check on everything
-mutation { startServer(id: "1") { status } }
-{ servers { id name game status ports { hostPort protocol } } }
-
-# Change a setting (the container is recreated, saves are kept)
-mutation { updateServerSettings(id: "1", settings: [{ key: "max_players", value: "20" }]) { status } }
-
-# Console
-mutation { sendCommand(id: "1", command: "list") }
-subscription { serverLogs(id: "1", tail: 50) }
-```
-
-With `curl`:
+## On the machine
 
 ```bash
-curl -c cookies -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"your password"}' http://localhost:8080/api/login
+systemctl status leviathan          # is it running?
+journalctl -u leviathan -f          # follow its log
+sudo systemctl restart leviathan
 
-curl -b cookies -H 'Content-Type: application/json' \
-  -d '{"query":"{ servers { id name status } }"}' http://localhost:8080/graphql
+leviathan update --check            # is there a newer release?
+sudo leviathan update               # download, verify, replace, restart
+
+sudo leviathan uninstall            # remove the program, keep your data
+sudo leviathan uninstall --purge    # also delete every server, save and account
 ```
 
-### Mods
+Uninstall lists what it will remove and asks you to type `yes` first.
+
+Accounts can also be managed from the command line, which is how you fix a
+forgotten Admiral passphrase:
 
 ```bash
-# Upload (Admiral or Captain). The game loads it at the next start.
-curl -b cookies -F file=@sodium.jar http://localhost:8080/api/servers/1/mods
+sudo -u leviathan leviathan user create bob --role CREW
+sudo -u leviathan leviathan user role bob OPERATOR
+sudo -u leviathan leviathan user passphrase bob   # new passphrase, logs bob out
+sudo -u leviathan leviathan user reset-2fa bob    # turns off bob's two-factor login
 ```
 
-List and delete with GraphQL: `{ mods(serverId: "1") { name size } }` and
-`mutation { deleteMod(serverId: "1", name: "sodium.jar") }`. Minecraft needs
-Server type set to Fabric, Forge or NeoForge; Valheim needs BepInEx turned on.
+## Try it locally with Docker
 
-### Accounts
+To look around without installing anything on a server, run Leviathan in a
+container on your own computer. You need Docker, plus Node.js to build the
+dashboard first.
 
 ```bash
-# Add a friend. The reply has a one-time passphrase to send them.
-curl -b cookies -H 'Content-Type: application/json' \
-  -d '{"query":"mutation { createUser(username: \"bob\", role: CREW) { user { id } passphrase } }"}' \
-  http://localhost:8080/graphql
+git clone https://github.com/ironsquishy/leviathan.git
+cd leviathan
+make ui-install ui
+docker compose up --build -d
+docker compose exec leviathan leviathan user create admin
 ```
 
-`resetPassphrase(id: "3")` gives a new one-time passphrase and logs them
-out; `deleteUser(id: "3")` removes the account (their servers stay).
-Everyone can change their own with
-`changePassphrase(current: "...", newPassphrase: "...")`, which logs out
-every session, so log in again afterwards.
+Then open <http://localhost:8080>. Game servers start next to it in your
+Docker, and data is kept in `./data`. `docker compose down` stops Leviathan
+(game servers keep running).
 
-### Two-factor login
+This setup runs in dev mode and gives the container control of your
+Docker, so use it for local testing only.
 
-Optional. Each user turns it on for their own account, and login then asks
-for a code from their authenticator app:
+## Documentation
 
-1. `beginTwoFactor(passphrase: "...") { uri secret }`: show `uri` as a QR
-   code to scan, or type `secret` into an authenticator app.
-2. `confirmTwoFactor(code: "123456")`: returns ten recovery codes, shown
-   once. Keep them somewhere safe.
+- [Configuration](docs/CONFIGURATION.md): settings, the data folder,
+  reverse proxies, and adding your own games.
 
-`twoFactor { enabled recoveryCodesLeft }` shows the status, and
-`disableTwoFactor(passphrase: "...", code: "...")` turns it off with a code
-from the app or a recovery code.
-
-`POST /api/login` answers `401` with `"twoFactorRequired": true` when the
-password is right but a code is needed. Send the same request again with
-`"code": "123456"` added. A recovery code works there too, once.
-
-Lost the phone and the recovery codes? On the server, run
-`leviathan user reset-2fa <name>`.
-
-### Audit log
-
-```bash
-# The 50 newest events (Admiral or Captain)
-curl -b cookies -H 'Content-Type: application/json' \
-  -d '{"query":"{ auditLog { id at actor action target detail ip } }"}' http://localhost:8080/graphql
-```
-
-Filter with `action: "auth.login_failed"` or `actor: "bob"`, and page with
-`before: "<id of the last event>"`. `auditActions` lists every action name.
-Behind a reverse proxy, see [Trusted proxies](#trusted-proxies) if every IP is
-the same.
-
-### Host stats
-
-```bash
-# How busy the machine is (Operator and up)
-curl -b cookies -H 'Content-Type: application/json' \
-  -d '{"query":"{ hostStats { cpuPercent memoryUsed memoryTotal diskFree } }"}' http://localhost:8080/graphql
-```
-
-Measured every 5 seconds. `hostHistory` returns the last hour, and the
-`hostStats` subscription sends each new sample. Sizes are in bytes, network
-in bytes per second. The disk is the one that holds the data folder; Docker
-may keep game data on another one.
-
-### Server stats
-
-```graphql
-# What one running server uses, about once a second (every role)
-subscription { serverStats(id: "1") { cpuCores memoryUsed networkSent diskWritten } }
-```
-
-`cpuCores` counts busy cores: 1.5 means one and a half. The stream ends
-when the server stops.
-
-### Resource limits
-
-```bash
-# At most 4 GB of memory and two CPU cores (Admiral and Captain)
-curl -b cookies -H 'Content-Type: application/json' \
-  -d '{"query":"mutation { updateServerLimits(id: \"1\", limits: { memoryMB: 4096, cpuCores: 2 }) { limits { memoryMB cpuCores } } }"}' http://localhost:8080/graphql
-```
-
-`createServer` takes `limits` too. Without them a server may use the whole
-machine. A running server restarts to apply new limits. The mutation sets
-both limits, and leaving one out removes it.
-
-- **CPU:** a game that wants more than its limit runs slower.
-- **Memory:** a game that goes over its limit is killed and restarted, without
-  saving. So the limit must be at least 512 MB above the game's own memory
-  setting (Minecraft and Zomboid have one). Mods may need more.
-
-### Performance history
-
-```bash
-# The last 24 hours of one server (every role)
-curl -b cookies -H 'Content-Type: application/json' \
-  -d '{"query":"{ serverChart(id: \"1\", range: DAY) { at cpuCores cpuPeak memoryUsed } }"}' http://localhost:8080/graphql
-```
-
-`hostChart` does the same for the machine (Operator and up). `DAY` has one
-point per 5 minutes, `WEEK` one per 30 minutes. A gap means the server was
-stopped. Leviathan saves one row per minute for the machine and each running
-server, and deletes them after 7 days: about 4 MB with 5 servers.
-
-## Configuration
-
-Settings come from defaults, then the config file, then environment
-variables, then flags (each overrides the one before).
-
-| Setting | Config file | Environment | Default |
-| --- | --- | --- | --- |
-| Listen address | `addr` | `LEVIATHAN_ADDR` | `:8080` (installer: `127.0.0.1:8080`) |
-| Data folder | `data_dir` | `LEVIATHAN_DATA_DIR` | `./data` (installer: `/var/lib/leviathan`) |
-| Trusted proxies | `trusted_proxies` | `LEVIATHAN_TRUSTED_PROXIES` (commas between) | `127.0.0.1`, `::1` |
-| Config file | | `LEVIATHAN_CONFIG` | `/etc/leviathan/config.toml` |
-
-```toml
-# /etc/leviathan/config.toml
-addr = "127.0.0.1:8080"
-data_dir = "/var/lib/leviathan"
-trusted_proxies = ["127.0.0.1", "::1"]
-```
-
-Inside the data folder: `leviathan.db` (accounts, servers, settings),
-`secret.key` (encrypts two-factor secrets; back it up with the database),
-`mods/<server>/` (mod files) and `games/` (extra game templates).
-
-### Trusted proxies
-
-Behind a reverse proxy, every request comes from the proxy's address. The
-proxy passes on the visitor's real one in the `X-Forwarded-For` header, and
-Leviathan uses it for the login limits and the audit log. Anyone can fake
-that header, so it only counts when it comes from an address in
-`trusted_proxies`.
-
-- **Proxy on the same machine:** nothing to set.
-- **Proxy on another machine or in a container:** add its address, or a range
-  such as `172.18.0.0/16`. Also set `addr` so the proxy can reach Leviathan,
-  and let only the proxy reach that port: this part isn't encrypted.
-- **nginx:** it passes on a visitor's own, possibly fake, header unless you
-  add this line. Caddy does the right thing by itself.
-
-```nginx
-proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-```
-
-An empty list (`trusted_proxies = []`) ignores the header.
-
-## Adding a game
-
-Drop a YAML file in `<data folder>/games/` and restart Leviathan. It's
-checked at startup; a mistake stops startup with the file name and line.
-The built-in templates in
-[`internal/games/templates/`](internal/games/templates) are full examples.
-
-```yaml
-key: terraria                      # 1-32 lowercase letters, digits, dashes
-name: Terraria
-image: example/terraria-server     # any Docker image
-ports:
-  - {host_port: 7777, container_port: 7777, protocol: tcp}
-volumes: [/data]                   # folders that hold saves
-settings:
-  - key: world
-    label: World name
-    type: STRING                   # STRING, INT, BOOL or ENUM
-    default: Leviathan
-    env: WORLD                     # environment variable the image reads
-```
+- [Using the API](docs/API.md): everything the dashboard does goes through a
+  GraphQL API, so you can script Leviathan too.
 
 ## Development
 
-You need Go 1.27 and Docker.
+You need Go 1.27, Node.js and Docker.
 
 ```bash
-make run ARGS="serve --dev"   # run from source
-make check                    # vet, test, build
-make build-linux              # cross-compile for Linux servers
-go generate ./...             # after editing a .graphqls schema
+make dev      # Go API and the Vite dashboard together, on http://localhost:5173
+make up       # the same, in Docker, reloading on save
+make check    # formatting, vet, tests, lint and build
+make dist     # release archives in dist/
 ```
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org)
-(`feat:`, `fix:`, `docs:` and so on).
+After editing a `.graphqls` schema, run `go generate ./...`. Commits follow
+[Conventional Commits](https://www.conventionalcommits.org) (`feat:`,
+`fix:`, `docs:` and so on). Pushing a `v*` tag builds a GitHub release with
+GoReleaser.
 
-### Releases
+## Security
 
-Push a version tag and GitHub Actions builds the Linux binaries with
-GoReleaser and publishes them as a GitHub release:
-
-```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
+Found a security problem? Please don't open a public issue. Report it
+privately from this repository's **Security** tab, using **Report a
+vulnerability**.
 
 ## License
 
