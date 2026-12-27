@@ -31,6 +31,9 @@ type Documents = {
     "\n  mutation DeleteUser($id: ID!) {\n    deleteUser(id: $id)\n  }\n": typeof types.DeleteUserDocument,
     "\n  query Games {\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n": typeof types.GamesDocument,
     "\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n": typeof types.CreateServerDocument,
+    "\n  fragment HostStatsFields on HostStats {\n    at\n    cpuPercent\n    cpuCount\n    load1\n    load5\n    load15\n    memoryTotal\n    memoryUsed\n    swapTotal\n    swapUsed\n    diskTotal\n    diskUsed\n    diskFree\n    networkReceived\n    networkSent\n    uptimeSeconds\n  }\n": typeof types.HostStatsFieldsFragmentDoc,
+    "\n  query HostHistory {\n    hostHistory {\n      ...HostStatsFields\n    }\n  }\n": typeof types.HostHistoryDocument,
+    "\n  subscription HostStats {\n    hostStats {\n      ...HostStatsFields\n    }\n  }\n": typeof types.HostStatsDocument,
     "\n  query Me {\n    me {\n      id\n      username\n      role\n      permissions\n    }\n  }\n": typeof types.MeDocument,
     "\n  query Mods($serverId: ID!) {\n    mods(serverId: $serverId) {\n      name\n      size\n      modifiedAt\n    }\n  }\n": typeof types.ModsDocument,
     "\n  mutation DeleteMod($serverId: ID!, $name: String!) {\n    deleteMod(serverId: $serverId, name: $name)\n  }\n": typeof types.DeleteModDocument,
@@ -63,6 +66,9 @@ const documents: Documents = {
     "\n  mutation DeleteUser($id: ID!) {\n    deleteUser(id: $id)\n  }\n": types.DeleteUserDocument,
     "\n  query Games {\n    games {\n      key\n      name\n      settings {\n        key\n        label\n        help\n        type\n        default\n        required\n        secret\n        accept\n        options\n        min\n        max\n      }\n    }\n  }\n": types.GamesDocument,
     "\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n": types.CreateServerDocument,
+    "\n  fragment HostStatsFields on HostStats {\n    at\n    cpuPercent\n    cpuCount\n    load1\n    load5\n    load15\n    memoryTotal\n    memoryUsed\n    swapTotal\n    swapUsed\n    diskTotal\n    diskUsed\n    diskFree\n    networkReceived\n    networkSent\n    uptimeSeconds\n  }\n": types.HostStatsFieldsFragmentDoc,
+    "\n  query HostHistory {\n    hostHistory {\n      ...HostStatsFields\n    }\n  }\n": types.HostHistoryDocument,
+    "\n  subscription HostStats {\n    hostStats {\n      ...HostStatsFields\n    }\n  }\n": types.HostStatsDocument,
     "\n  query Me {\n    me {\n      id\n      username\n      role\n      permissions\n    }\n  }\n": types.MeDocument,
     "\n  query Mods($serverId: ID!) {\n    mods(serverId: $serverId) {\n      name\n      size\n      modifiedAt\n    }\n  }\n": types.ModsDocument,
     "\n  mutation DeleteMod($serverId: ID!, $name: String!) {\n    deleteMod(serverId: $serverId, name: $name)\n  }\n": types.DeleteModDocument,
@@ -160,6 +166,18 @@ export function graphql(source: "\n  query Games {\n    games {\n      key\n    
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation CreateServer($input: CreateServerInput!) {\n    createServer(input: $input) {\n      id\n      name\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment HostStatsFields on HostStats {\n    at\n    cpuPercent\n    cpuCount\n    load1\n    load5\n    load15\n    memoryTotal\n    memoryUsed\n    swapTotal\n    swapUsed\n    diskTotal\n    diskUsed\n    diskFree\n    networkReceived\n    networkSent\n    uptimeSeconds\n  }\n"): (typeof documents)["\n  fragment HostStatsFields on HostStats {\n    at\n    cpuPercent\n    cpuCount\n    load1\n    load5\n    load15\n    memoryTotal\n    memoryUsed\n    swapTotal\n    swapUsed\n    diskTotal\n    diskUsed\n    diskFree\n    networkReceived\n    networkSent\n    uptimeSeconds\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostHistory {\n    hostHistory {\n      ...HostStatsFields\n    }\n  }\n"): (typeof documents)["\n  query HostHistory {\n    hostHistory {\n      ...HostStatsFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription HostStats {\n    hostStats {\n      ...HostStatsFields\n    }\n  }\n"): (typeof documents)["\n  subscription HostStats {\n    hostStats {\n      ...HostStatsFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -1,0 +1,49 @@
+/* Each tone sets one color; the number and the lit blocks both use it. */
+.gauge {
+  --tone: var(--color-accent);
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.warn {
+  --tone: var(--color-warn);
+}
+
+.danger {
+  --tone: var(--color-danger);
+}
+
+.label {
+  font: 600 12px/1 var(--font-mono);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.value {
+  font: 700 32px/1 var(--font-mono);
+  color: var(--tone);
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 3px;
+  height: 14px;
+}
+
+.segment {
+  background: var(--color-line);
+  /* A slanted cut on each block keeps the angular look. */
+  clip-path: polygon(25% 0, 100% 0, 75% 100%, 0 100%);
+}
+
+.lit {
+  background: var(--tone);
+}
+
+.detail {
+  color: var(--color-muted);
+  font: 500 12px/1.4 var(--font-mono);
+}

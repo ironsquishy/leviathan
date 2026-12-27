@@ -12,6 +12,7 @@ type NavItem = { to: string; label: string; permission?: Permission }
 // A link with a permission only shows for ranks that have it.
 const NAV: NavItem[] = [
   { to: '/pods', label: 'Pods', permission: 'server.view' },
+  { to: '/host', label: 'Host', permission: 'host.view' },
   { to: '/crew', label: 'Crew', permission: 'users.view' },
   { to: '/audit', label: 'Audit', permission: 'audit.view' },
   { to: '/settings', label: 'Settings' },

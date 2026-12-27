@@ -16,3 +16,13 @@ export function formatBytes(bytes: number) {
 export function formatCores(cores: number) {
   return `${cores.toFixed(2)} ${cores === 1 ? 'core' : 'cores'}`
 }
+
+/** 2048 → "2.0 KB/s". For network speeds, which Go sends in bytes per second. */
+export function formatRate(bytesPerSecond: number) {
+  return `${formatBytes(bytesPerSecond)}/s`
+}
+
+/** 42.345 → "42%". */
+export function formatPercent(percent: number) {
+  return `${Math.round(percent)}%`
+}

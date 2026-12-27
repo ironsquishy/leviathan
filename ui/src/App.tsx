@@ -11,6 +11,7 @@ import { PodDetailScreen } from './screens/PodDetailScreen/PodDetailScreen'
 import { PodsScreen } from './screens/PodsScreen/PodsScreen'
 import { SettingsScreen } from './screens/SettingsScreen/SettingsScreen'
 import { AuditScreen } from './screens/AuditScreen/AuditScreen'
+import { HostScreen } from './screens/HostScreen/HostScreen'
 
 export default function App() {
   const { user, loading } = useAuth()
@@ -51,6 +52,14 @@ export default function App() {
           element={
             <Can permission="server.view" otherwise={<NoAccessScreen />}>
               <PodDetailScreen />
+            </Can>
+          }
+        />
+        <Route
+          path="host"
+          element={
+            <Can permission="host.view" otherwise={<NoAccessScreen />}>
+              <HostScreen />
             </Can>
           }
         />
