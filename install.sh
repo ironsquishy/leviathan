@@ -5,10 +5,17 @@
 #
 # Pin a version with LEVIATHAN_VERSION=v0.1.0. Running it again upgrades
 # the binary and keeps your config and data.
+#
+# Or install an archive you copied over yourself (from make dist):
+#
+#   sudo LEVIATHAN_ARCHIVE=./leviathan_linux_amd64.tar.gz sh install.sh
+#
+# A checksums.txt next to the archive is checked if it's there.
 set -eu
 
 REPO="ironsquishy/leviathan"
 VERSION="${LEVIATHAN_VERSION:-latest}"
+ARCHIVE="${LEVIATHAN_ARCHIVE:-}"
 BIN=/usr/local/bin/leviathan
 CONFIG_DIR=/etc/leviathan
 DATA_DIR=/var/lib/leviathan
@@ -32,26 +39,46 @@ case "$(uname -m)" in
 	*) die "unsupported CPU: $(uname -m) (amd64 and arm64 are supported)" ;;
 esac
 
-if [ "$VERSION" = "latest" ]; then
-	URL="https://github.com/$REPO/releases/latest/download"
-else
-	URL="https://github.com/$REPO/releases/download/$VERSION"
-fi
 ASSET="leviathan_linux_${ARCH}.tar.gz"
 
-# --- Download and verify ------------------------------------------------
+# --- Download (or copy) and verify --------------------------------------
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-say "Downloading Leviathan ($VERSION, $ARCH)"
-curl -fsSL -o "$TMP/$ASSET" "$URL/$ASSET" || die "download failed: $URL/$ASSET"
-curl -fsSL -o "$TMP/checksums.txt" "$URL/checksums.txt" || die "download failed: $URL/checksums.txt"
+if [ -n "$ARCHIVE" ]; then
+	[ -f "$ARCHIVE" ] || die "no such file: $ARCHIVE"
+	case "$(basename "$ARCHIVE")" in
+	*"_$ARCH.tar.gz") ;;
+	*) die "$ARCHIVE is not for this CPU; use leviathan_linux_$ARCH.tar.gz" ;;
+	esac
 
-say "Checking the download"
-# Keep only this file's line, so sha256sum doesn't look for the others.
-grep " $ASSET\$" "$TMP/checksums.txt" >"$TMP/sum.txt" || die "$ASSET is not in checksums.txt"
-(cd "$TMP" && sha256sum -c --quiet sum.txt) || die "checksum mismatch: the download is damaged or was tampered with"
+	say "Installing from $ARCHIVE"
+	cp "$ARCHIVE" "$TMP/$ASSET"
+	SUMS="$(dirname "$ARCHIVE")/checksums.txt"
+	if [ -f "$SUMS" ]; then
+		cp "$SUMS" "$TMP/checksums.txt"
+	else
+		say "No checksums.txt next to it, so the check is skipped"
+	fi
+else
+	if [ "$VERSION" = "latest" ]; then
+		URL="https://github.com/$REPO/releases/latest/download"
+	else
+		URL="https://github.com/$REPO/releases/download/$VERSION"
+	fi
+
+	say "Downloading Leviathan ($VERSION, $ARCH)"
+	curl -fsSL -o "$TMP/$ASSET" "$URL/$ASSET" || die "download failed: $URL/$ASSET"
+	curl -fsSL -o "$TMP/checksums.txt" "$URL/checksums.txt" || die "download failed: $URL/checksums.txt"
+fi
+
+if [ -f "$TMP/checksums.txt" ]; then
+	say "Checking the archive"
+	# Keep only this file's line, so sha256sum doesn't look for the others.
+	grep " $ASSET\$" "$TMP/checksums.txt" >"$TMP/sum.txt" || die "$ASSET is not in checksums.txt"
+	(cd "$TMP" && sha256sum -c --quiet sum.txt) || die "checksum mismatch: the archive is damaged or was tampered with"
+fi
 
 tar -xzf "$TMP/$ASSET" -C "$TMP"
 

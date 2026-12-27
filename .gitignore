@@ -27,6 +27,10 @@ coverage.*
 # Frontend (React UI, coming in step 2)
 node_modules/
 
+# The built UI (make ui). Only the empty-folder marker is committed.
+/web/dist/*
+!/web/dist/.gitkeep
+
 # Local dev data dir
 /data/
 docs/PROGRESS.md

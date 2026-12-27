@@ -1,5 +1,5 @@
 # Tip: Makefiles need real tab characters for indentation.
-.PHONY: build build-linux run dev up down logs user test vet fmt fmt-check ui-install ui-check check snapshot clean
+.PHONY: build build-linux run dev up down logs user test vet fmt fmt-check ui-install ui-check ui check dist snapshot clean
 
 # Stamp the version into the binary, the same way releases do.
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
@@ -74,11 +74,35 @@ ui-install:
 ui-check:
 	npm --prefix ui run check
 
+# Build the dashboard into web/dist, where the Go binary embeds it from.
+# Run before make build if you want the real UI in bin/leviathan.
+ui:
+	npm --prefix ui run build
+
 # Run before every commit.
 check: fmt-check vet test ui-check build
 
-# Build a full release into dist/ without uploading anything.
-snapshot:
+# The Linux release archives, with the dashboard inside, in dist/. Same
+# names and layout as a GitHub release, so install.sh can use them:
+#   scp dist/leviathan_linux_amd64.tar.gz dist/checksums.txt install.sh box:
+ARCHES := amd64 arm64
+
+dist: ui-install ui
+	rm -rf dist
+	@for arch in $(ARCHES); do \
+		stage=dist/stage-$$arch; \
+		echo "==> linux/$$arch"; \
+		mkdir -p $$stage/packaging && \
+		CGO_ENABLED=0 GOOS=linux GOARCH=$$arch go build -trimpath -ldflags "$(LDFLAGS)" -o $$stage/leviathan ./cmd/leviathan && \
+		cp README.md $$stage/ && cp packaging/leviathan.service $$stage/packaging/ && \
+		COPYFILE_DISABLE=1 tar --no-xattrs -czf dist/leviathan_linux_$$arch.tar.gz -C $$stage leviathan README.md packaging && \
+		rm -rf $$stage || exit 1; \
+	done
+	cd dist && shasum -a 256 leviathan_linux_*.tar.gz > checksums.txt
+	@echo "==> dist/ is ready:" && ls -1 dist
+
+# A full GoReleaser build into dist/ without uploading anything.
+snapshot: ui-install ui
 	goreleaser release --snapshot --clean
 
 clean:
