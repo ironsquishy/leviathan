@@ -13,6 +13,7 @@ type NavItem = { to: string; label: string; permission?: Permission }
 const NAV: NavItem[] = [
   { to: '/pods', label: 'Pods', permission: 'server.view' },
   { to: '/crew', label: 'Crew', permission: 'users.view' },
+  { to: '/audit', label: 'Audit', permission: 'audit.view' },
   { to: '/settings', label: 'Settings' },
 ]
 

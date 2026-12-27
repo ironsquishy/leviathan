@@ -19,6 +19,8 @@ type Documents = {
     "\n  mutation BeginTwoFactor($passphrase: String!) {\n    beginTwoFactor(passphrase: $passphrase) {\n      secret\n      uri\n    }\n  }\n": typeof types.BeginTwoFactorDocument,
     "\n  mutation ConfirmTwoFactor($code: String!) {\n    confirmTwoFactor(code: $code)\n  }\n": typeof types.ConfirmTwoFactorDocument,
     "\n  mutation DisableTwoFactor($passphrase: String!, $code: String!) {\n    disableTwoFactor(passphrase: $passphrase, code: $code)\n  }\n": typeof types.DisableTwoFactorDocument,
+    "\n  query AuditLog($limit: Int!, $before: ID, $action: String, $actor: String) {\n    auditLog(limit: $limit, before: $before, action: $action, actor: $actor) {\n      id\n      at\n      actor\n      action\n      target\n      detail\n      ip\n    }\n  }\n": typeof types.AuditLogDocument,
+    "\n  query AuditActions {\n    auditActions\n  }\n": typeof types.AuditActionsDocument,
     "\n  subscription ServerLogs($id: ID!, $tail: Int!) {\n    serverLogs(id: $id, tail: $tail)\n  }\n": typeof types.ServerLogsDocument,
     "\n  mutation SendCommand($id: ID!, $command: String!) {\n    sendCommand(id: $id, command: $command)\n  }\n": typeof types.SendCommandDocument,
     "\n  query Users {\n    users {\n      id\n      username\n      role\n      createdAt\n    }\n  }\n": typeof types.UsersDocument,
@@ -49,6 +51,8 @@ const documents: Documents = {
     "\n  mutation BeginTwoFactor($passphrase: String!) {\n    beginTwoFactor(passphrase: $passphrase) {\n      secret\n      uri\n    }\n  }\n": types.BeginTwoFactorDocument,
     "\n  mutation ConfirmTwoFactor($code: String!) {\n    confirmTwoFactor(code: $code)\n  }\n": types.ConfirmTwoFactorDocument,
     "\n  mutation DisableTwoFactor($passphrase: String!, $code: String!) {\n    disableTwoFactor(passphrase: $passphrase, code: $code)\n  }\n": types.DisableTwoFactorDocument,
+    "\n  query AuditLog($limit: Int!, $before: ID, $action: String, $actor: String) {\n    auditLog(limit: $limit, before: $before, action: $action, actor: $actor) {\n      id\n      at\n      actor\n      action\n      target\n      detail\n      ip\n    }\n  }\n": types.AuditLogDocument,
+    "\n  query AuditActions {\n    auditActions\n  }\n": types.AuditActionsDocument,
     "\n  subscription ServerLogs($id: ID!, $tail: Int!) {\n    serverLogs(id: $id, tail: $tail)\n  }\n": types.ServerLogsDocument,
     "\n  mutation SendCommand($id: ID!, $command: String!) {\n    sendCommand(id: $id, command: $command)\n  }\n": types.SendCommandDocument,
     "\n  query Users {\n    users {\n      id\n      username\n      role\n      createdAt\n    }\n  }\n": types.UsersDocument,
@@ -108,6 +112,14 @@ export function graphql(source: "\n  mutation ConfirmTwoFactor($code: String!) {
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation DisableTwoFactor($passphrase: String!, $code: String!) {\n    disableTwoFactor(passphrase: $passphrase, code: $code)\n  }\n"): (typeof documents)["\n  mutation DisableTwoFactor($passphrase: String!, $code: String!) {\n    disableTwoFactor(passphrase: $passphrase, code: $code)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AuditLog($limit: Int!, $before: ID, $action: String, $actor: String) {\n    auditLog(limit: $limit, before: $before, action: $action, actor: $actor) {\n      id\n      at\n      actor\n      action\n      target\n      detail\n      ip\n    }\n  }\n"): (typeof documents)["\n  query AuditLog($limit: Int!, $before: ID, $action: String, $actor: String) {\n    auditLog(limit: $limit, before: $before, action: $action, actor: $actor) {\n      id\n      at\n      actor\n      action\n      target\n      detail\n      ip\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AuditActions {\n    auditActions\n  }\n"): (typeof documents)["\n  query AuditActions {\n    auditActions\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

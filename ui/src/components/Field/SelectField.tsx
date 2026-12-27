@@ -6,10 +6,12 @@ type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & {
   label: string
   hint?: string
   options: string[]
+  /** A first choice with the value '', such as "All actions". */
+  placeholder?: string
 }
 
 /** A labelled dropdown that looks like Field. Shares Field's styles. */
-export function SelectField({ label, hint, options, ...rest }: SelectFieldProps) {
+export function SelectField({ label, hint, options, placeholder, ...rest }: SelectFieldProps) {
   const id = useId()
   const hintId = `${id}-hint`
 
@@ -25,6 +27,7 @@ export function SelectField({ label, hint, options, ...rest }: SelectFieldProps)
           aria-describedby={hint ? hintId : undefined}
           {...rest}
         >
+          {placeholder !== undefined && <option value="">{placeholder}</option>}
           {options.map((option) => (
             <option key={option} value={option}>
               {option}

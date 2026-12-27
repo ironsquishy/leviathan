@@ -10,6 +10,7 @@ import { NotFoundScreen } from './screens/NotFoundScreen/NotFoundScreen'
 import { PodDetailScreen } from './screens/PodDetailScreen/PodDetailScreen'
 import { PodsScreen } from './screens/PodsScreen/PodsScreen'
 import { SettingsScreen } from './screens/SettingsScreen/SettingsScreen'
+import { AuditScreen } from './screens/AuditScreen/AuditScreen'
 
 export default function App() {
   const { user, loading } = useAuth()
@@ -59,6 +60,14 @@ export default function App() {
           element={
             <Can permission="users.view" otherwise={<NoAccessScreen />}>
               <CrewScreen />
+            </Can>
+          }
+        />
+        <Route
+          path="audit"
+          element={
+            <Can permission="audit.view" otherwise={<NoAccessScreen />}>
+              <AuditScreen />
             </Can>
           }
         />
