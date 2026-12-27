@@ -14,6 +14,11 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  query TwoFactor {\n    twoFactor {\n      enabled\n      recoveryCodesLeft\n    }\n  }\n": typeof types.TwoFactorDocument,
+    "\n  mutation ChangePassphrase($current: String!, $newPassphrase: String!) {\n    changePassphrase(current: $current, newPassphrase: $newPassphrase)\n  }\n": typeof types.ChangePassphraseDocument,
+    "\n  mutation BeginTwoFactor($passphrase: String!) {\n    beginTwoFactor(passphrase: $passphrase) {\n      secret\n      uri\n    }\n  }\n": typeof types.BeginTwoFactorDocument,
+    "\n  mutation ConfirmTwoFactor($code: String!) {\n    confirmTwoFactor(code: $code)\n  }\n": typeof types.ConfirmTwoFactorDocument,
+    "\n  mutation DisableTwoFactor($passphrase: String!, $code: String!) {\n    disableTwoFactor(passphrase: $passphrase, code: $code)\n  }\n": typeof types.DisableTwoFactorDocument,
     "\n  subscription ServerLogs($id: ID!, $tail: Int!) {\n    serverLogs(id: $id, tail: $tail)\n  }\n": typeof types.ServerLogsDocument,
     "\n  mutation SendCommand($id: ID!, $command: String!) {\n    sendCommand(id: $id, command: $command)\n  }\n": typeof types.SendCommandDocument,
     "\n  query Users {\n    users {\n      id\n      username\n      role\n      createdAt\n    }\n  }\n": typeof types.UsersDocument,
@@ -39,6 +44,11 @@ type Documents = {
     "\n  mutation StopServer($id: ID!) {\n    stopServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": typeof types.StopServerDocument,
 };
 const documents: Documents = {
+    "\n  query TwoFactor {\n    twoFactor {\n      enabled\n      recoveryCodesLeft\n    }\n  }\n": types.TwoFactorDocument,
+    "\n  mutation ChangePassphrase($current: String!, $newPassphrase: String!) {\n    changePassphrase(current: $current, newPassphrase: $newPassphrase)\n  }\n": types.ChangePassphraseDocument,
+    "\n  mutation BeginTwoFactor($passphrase: String!) {\n    beginTwoFactor(passphrase: $passphrase) {\n      secret\n      uri\n    }\n  }\n": types.BeginTwoFactorDocument,
+    "\n  mutation ConfirmTwoFactor($code: String!) {\n    confirmTwoFactor(code: $code)\n  }\n": types.ConfirmTwoFactorDocument,
+    "\n  mutation DisableTwoFactor($passphrase: String!, $code: String!) {\n    disableTwoFactor(passphrase: $passphrase, code: $code)\n  }\n": types.DisableTwoFactorDocument,
     "\n  subscription ServerLogs($id: ID!, $tail: Int!) {\n    serverLogs(id: $id, tail: $tail)\n  }\n": types.ServerLogsDocument,
     "\n  mutation SendCommand($id: ID!, $command: String!) {\n    sendCommand(id: $id, command: $command)\n  }\n": types.SendCommandDocument,
     "\n  query Users {\n    users {\n      id\n      username\n      role\n      createdAt\n    }\n  }\n": types.UsersDocument,
@@ -78,6 +88,26 @@ const documents: Documents = {
  */
 export function graphql(source: string): unknown;
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query TwoFactor {\n    twoFactor {\n      enabled\n      recoveryCodesLeft\n    }\n  }\n"): (typeof documents)["\n  query TwoFactor {\n    twoFactor {\n      enabled\n      recoveryCodesLeft\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ChangePassphrase($current: String!, $newPassphrase: String!) {\n    changePassphrase(current: $current, newPassphrase: $newPassphrase)\n  }\n"): (typeof documents)["\n  mutation ChangePassphrase($current: String!, $newPassphrase: String!) {\n    changePassphrase(current: $current, newPassphrase: $newPassphrase)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation BeginTwoFactor($passphrase: String!) {\n    beginTwoFactor(passphrase: $passphrase) {\n      secret\n      uri\n    }\n  }\n"): (typeof documents)["\n  mutation BeginTwoFactor($passphrase: String!) {\n    beginTwoFactor(passphrase: $passphrase) {\n      secret\n      uri\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ConfirmTwoFactor($code: String!) {\n    confirmTwoFactor(code: $code)\n  }\n"): (typeof documents)["\n  mutation ConfirmTwoFactor($code: String!) {\n    confirmTwoFactor(code: $code)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DisableTwoFactor($passphrase: String!, $code: String!) {\n    disableTwoFactor(passphrase: $passphrase, code: $code)\n  }\n"): (typeof documents)["\n  mutation DisableTwoFactor($passphrase: String!, $code: String!) {\n    disableTwoFactor(passphrase: $passphrase, code: $code)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

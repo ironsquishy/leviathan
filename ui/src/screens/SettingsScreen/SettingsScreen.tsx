@@ -3,6 +3,8 @@ import { RoleBadge } from '../../components/RoleBadge/RoleBadge'
 import { useAuth } from '../../hooks/useAuth'
 import { cx } from '../../lib/cx'
 import { hasPermission, PERMISSIONS, type Permission } from '../../lib/permissions'
+import { PassphrasePanel } from './PassphrasePanel'
+import { TwoFactorPanel } from './TwoFactorPanel'
 import styles from './SettingsScreen.module.css'
 
 // Object.entries always types keys as plain strings; we know they're
@@ -43,12 +45,8 @@ export function SettingsScreen() {
           })}
         </ul>
       </Panel>
-
-      <Panel label="Coming soon">
-        <p style={{ margin: 0, color: 'var(--color-muted)' }}>
-          Your passphrase and two-factor login. Built in F13.
-        </p>
-      </Panel>
+      <PassphrasePanel />
+      <TwoFactorPanel />
     </section>
   )
 }
