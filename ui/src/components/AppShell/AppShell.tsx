@@ -7,10 +7,12 @@ import { Button } from '../Button/Button'
 import { RoleBadge } from '../RoleBadge/RoleBadge'
 import styles from './AppShell.module.css'
 
-type NavItem = { to: string; label: string; permission?: Permission }
+type NavItem = { to: string; label: string; permission?: Permission; end?: boolean }
 
 // A link with a permission only shows for ranks that have it.
 const NAV: NavItem[] = [
+  // end: only light up on exactly "/", not on every page under it.
+  { to: '/', label: 'Bridge', end: true },
   { to: '/pods', label: 'Pods', permission: 'server.view' },
   { to: '/host', label: 'Host', permission: 'host.view' },
   { to: '/crew', label: 'Crew', permission: 'users.view' },
@@ -51,6 +53,7 @@ export function AppShell() {
           <NavLink
             key={item.to}
             to={item.to}
+            end={item.end}
             className={({ isActive }) => cx(styles.link, isActive && styles.active)}
           >
             {item.label}

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell/AppShell'
 import { Can } from './components/Can/Can'
 import { useAuth } from './hooks/useAuth'
@@ -12,6 +12,7 @@ import { PodsScreen } from './screens/PodsScreen/PodsScreen'
 import { SettingsScreen } from './screens/SettingsScreen/SettingsScreen'
 import { AuditScreen } from './screens/AuditScreen/AuditScreen'
 import { HostScreen } from './screens/HostScreen/HostScreen'
+import { BridgeScreen } from './screens/BridgeScreen/BridgeScreen'
 
 export default function App() {
   const { user, loading } = useAuth()
@@ -30,7 +31,7 @@ export default function App() {
     <Routes>
       {/* AppShell draws the frame; the child route fills its <Outlet />. */}
       <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/pods" replace />} />
+        <Route index element={<BridgeScreen />} />
         <Route
           path="pods"
           element={
