@@ -11,6 +11,7 @@ allow, without ever touching a terminal.
 [![CI](https://github.com/ironsquishy/leviathan/actions/workflows/ci.yaml/badge.svg)](https://github.com/ironsquishy/leviathan/actions/workflows/ci.yaml)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE.md)
 [![Sponsor](https://img.shields.io/badge/sponsor-ironsquishy-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/ironsquishy)
+[![Ko-fi](https://img.shields.io/badge/ko--fi-ironsquishy-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/ironsquishy)
 
 > **Status: early, and in active development.** The server and the
 > dashboard work, and they've been tested on a fresh Ubuntu machine, from
@@ -266,7 +267,8 @@ Bug reports, ideas and code are welcome: see
 ## Support the project
 
 Leviathan is free for noncommercial use. If it's useful to you, you can
-[sponsor its development](https://github.com/sponsors/ironsquishy).
+[sponsor its development](https://github.com/sponsors/ironsquishy) on GitHub,
+or [leave a tip on Ko-fi](https://ko-fi.com/ironsquishy).
 
 ## Security
 
