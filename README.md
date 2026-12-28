@@ -10,11 +10,12 @@ allow, without ever touching a terminal.
 
 [![CI](https://github.com/ironsquishy/leviathan/actions/workflows/ci.yaml/badge.svg)](https://github.com/ironsquishy/leviathan/actions/workflows/ci.yaml)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE.md)
+[![Sponsor](https://img.shields.io/badge/sponsor-ironsquishy-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/ironsquishy)
 
 > **Status: early, and in active development.** The server and the
-> dashboard work, and they've been tested end to end: install on a fresh
-> Ubuntu machine, create a Minecraft server, join it from another PC. There
-> is no packaged release yet; the first one (v0.1.0) is coming. Until then,
+> dashboard work, and they've been tested on a fresh Ubuntu machine, from
+> install to a running Minecraft server. There is no packaged release yet;
+> the first one (v0.1.0) is coming. Until then,
 > [build it from source](#install-from-source).
 
 ## Why Leviathan
@@ -256,6 +257,16 @@ After editing a `.graphqls` schema, run `go generate ./...`. Commits follow
 [Conventional Commits](https://www.conventionalcommits.org) (`feat:`,
 `fix:`, `docs:` and so on). Pushing a `v*` tag builds a GitHub release with
 GoReleaser.
+
+## Contributing
+
+Bug reports, ideas and code are welcome: see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support the project
+
+Leviathan is free for noncommercial use. If it's useful to you, you can
+[sponsor its development](https://github.com/sponsors/ironsquishy).
 
 ## Security
 

@@ -30,6 +30,7 @@ archives:
     name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
     files:
       - README.md
+      - LICENSE.md
       - packaging/leviathan.service
 
 checksum:

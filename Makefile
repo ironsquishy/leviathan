@@ -94,8 +94,8 @@ dist: ui-install ui
 		echo "==> linux/$$arch"; \
 		mkdir -p $$stage/packaging && \
 		CGO_ENABLED=0 GOOS=linux GOARCH=$$arch go build -trimpath -ldflags "$(LDFLAGS)" -o $$stage/leviathan ./cmd/leviathan && \
-		cp README.md $$stage/ && cp packaging/leviathan.service $$stage/packaging/ && \
-		COPYFILE_DISABLE=1 tar --no-xattrs -czf dist/leviathan_linux_$$arch.tar.gz -C $$stage leviathan README.md packaging && \
+		cp README.md LICENSE.md $$stage/ && cp packaging/leviathan.service $$stage/packaging/ && \
+		COPYFILE_DISABLE=1 tar --no-xattrs -czf dist/leviathan_linux_$$arch.tar.gz -C $$stage leviathan README.md LICENSE.md packaging && \
 		rm -rf $$stage || exit 1; \
 	done
 	cd dist && shasum -a 256 leviathan_linux_*.tar.gz > checksums.txt
