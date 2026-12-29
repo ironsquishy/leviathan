@@ -82,6 +82,9 @@ type Resolver struct {
 	TwoFactor twoFactorService
 	Host      hostService
 	History   historyService
+
+	// PublicAddress is the config's public_address, or "" when not set.
+	PublicAddress string
 }
 
 // errInvalidID is returned for an ID that isn't a positive number.

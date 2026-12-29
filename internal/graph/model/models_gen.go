@@ -182,6 +182,8 @@ type ServerInfo struct {
 	Version string `json:"version"`
 	Commit  string `json:"commit"`
 	BuiltAt string `json:"builtAt"`
+	// Where players connect to game servers, such as games.example.com. Null when public_address isn't set.
+	PublicAddress *string `json:"publicAddress,omitempty"`
 }
 
 // One measurement of a game server. Sizes are in bytes, speeds in bytes per second.

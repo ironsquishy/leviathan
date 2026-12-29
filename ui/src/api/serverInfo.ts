@@ -9,6 +9,7 @@ const query = /* GraphQL */ `
       version
       commit
       builtAt
+      publicAddress
     }
   }
 `

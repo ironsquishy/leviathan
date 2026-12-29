@@ -27,6 +27,8 @@ type ServerInfo {
   version: String!
   commit: String!
   builtAt: String!
+  "Where players connect to game servers, such as games.example.com. Null when public_address isn't set."
+  publicAddress: String
 }
 
 type User {

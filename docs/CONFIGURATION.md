@@ -8,6 +8,7 @@ variables, then flags (each overrides the one before).
 | Listen address | `addr` | `LEVIATHAN_ADDR` | `:8080` (installer: `127.0.0.1:8080`) |
 | Data folder | `data_dir` | `LEVIATHAN_DATA_DIR` | `./data` (installer: `/var/lib/leviathan`) |
 | Trusted proxies | `trusted_proxies` | `LEVIATHAN_TRUSTED_PROXIES` (commas between) | `127.0.0.1`, `::1` |
+| Public address | `public_address` | `LEVIATHAN_PUBLIC_ADDRESS` | none (the dashboard's own address) |
 | Config file | | `LEVIATHAN_CONFIG` | `/etc/leviathan/config.toml` |
 
 ```toml
@@ -15,6 +16,7 @@ variables, then flags (each overrides the one before).
 addr = "127.0.0.1:8080"
 data_dir = "/var/lib/leviathan"
 trusted_proxies = ["127.0.0.1", "::1"]
+public_address = "games.example.com"
 ```
 
 Inside the data folder: `leviathan.db` (accounts, servers, settings),

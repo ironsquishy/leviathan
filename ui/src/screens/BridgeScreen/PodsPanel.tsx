@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { ServersQuery } from '../../api/gql/graphql'
 import { Button } from '../../components/Button/Button'
 import { Can } from '../../components/Can/Can'
+import { ConnectAddress } from '../../components/ConnectAddress/ConnectAddress'
 import { Panel } from '../../components/Panel/Panel'
 import { StatusLight } from '../../components/StatusLight/StatusLight'
 import { useServerControl } from '../../hooks/useServerControl'
@@ -53,7 +54,6 @@ export function PodsPanel({ servers, gameNames, loading, error }: PodsPanelProps
  */
 function PodRow({ server, gameName }: { server: Server; gameName: string }) {
   const { start, stop, pending, error } = useServerControl(server.id)
-  const ports = server.ports.map((p) => `${p.hostPort}/${p.protocol}`).join(', ')
 
   return (
     <li className={styles.row}>
@@ -62,10 +62,8 @@ function PodRow({ server, gameName }: { server: Server; gameName: string }) {
         <Link className={styles.name} to={`/pods/${server.id}`}>
           {server.name}
         </Link>
-        <span className={styles.sub}>
-          {gameName}
-          {ports && ` · ${ports}`}
-        </span>
+        <span className={styles.sub}>{gameName}</span>
+        <ConnectAddress ports={server.ports} />
         {error && (
           <span className={styles.sub} role="alert" style={{ color: 'var(--color-danger)' }}>
             {error.message}

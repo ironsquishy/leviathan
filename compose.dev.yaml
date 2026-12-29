@@ -17,6 +17,8 @@ services:
       # Same trick as compose.yaml: the data folder keeps its host path,
       # because the host's Docker mounts mod folders into game containers.
       LEVIATHAN_DATA_DIR: ${PWD}/data
+      # Uncomment to try the connect address with a public_address set.
+      # LEVIATHAN_PUBLIC_ADDRESS: games.example.com
     ports:
       - "8080:8080"
     volumes:

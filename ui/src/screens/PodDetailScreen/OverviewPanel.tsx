@@ -9,6 +9,7 @@ import { formatBytes, formatCores } from '../../lib/format'
 import { canStart, canStop } from '../../lib/serverStatus'
 import { formatDateTime } from '../../lib/time'
 import styles from './PodDetailScreen.module.css'
+import { ConnectAddress } from '../../components/ConnectAddress/ConnectAddress'
 
 type Server = ServerDetailQuery['servers'][number]
 
@@ -28,6 +29,11 @@ export function OverviewPanel({ server, gameName }: { server: Server; gameName: 
 
         <dt>Created</dt>
         <dd>{formatDateTime(server.createdAt)}</dd>
+
+        <dt>Connect</dt>
+        <dd>
+          <ConnectAddress ports={server.ports} />
+        </dd>
 
         <dt>Ports</dt>
         <dd>

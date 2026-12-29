@@ -187,9 +187,10 @@ type ComplexityRoot struct {
 	}
 
 	ServerInfo struct {
-		BuiltAt func(childComplexity int) int
-		Commit  func(childComplexity int) int
-		Version func(childComplexity int) int
+		BuiltAt       func(childComplexity int) int
+		Commit        func(childComplexity int) int
+		PublicAddress func(childComplexity int) int
+		Version       func(childComplexity int) int
 	}
 
 	ServerStats struct {
@@ -1058,6 +1059,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ServerInfo.Commit(childComplexity), true
+	case "ServerInfo.publicAddress":
+		if e.ComplexityRoot.ServerInfo.PublicAddress == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ServerInfo.PublicAddress(childComplexity), true
 	case "ServerInfo.version":
 		if e.ComplexityRoot.ServerInfo.Version == nil {
 			break
@@ -1580,6 +1587,8 @@ func (ec *executionContext) childFields_ServerInfo(ctx context.Context, field gr
 		return ec.fieldContext_ServerInfo_commit(ctx, field)
 	case "builtAt":
 		return ec.fieldContext_ServerInfo_builtAt(ctx, field)
+	case "publicAddress":
+		return ec.fieldContext_ServerInfo_publicAddress(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ServerInfo", field.Name)
 }
@@ -5405,6 +5414,29 @@ func (ec *executionContext) fieldContext_ServerInfo_builtAt(_ context.Context, f
 	return graphql.NewScalarFieldContext("ServerInfo", field, false, false, "String")
 }
 
+func (ec *executionContext) _ServerInfo_publicAddress(ctx context.Context, field graphql.CollectedField, obj *model.ServerInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ServerInfo_publicAddress(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PublicAddress, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ServerInfo_publicAddress(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ServerInfo", field, false, false, "String")
+}
+
 func (ec *executionContext) _ServerStats_at(ctx context.Context, field graphql.CollectedField, obj *model.ServerStats) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -8226,6 +8258,11 @@ func (ec *executionContext) _ServerInfo(ctx context.Context, sel ast.SelectionSe
 		case "builtAt":
 			out.Values[i] = ec._ServerInfo_builtAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "publicAddress":
+			out.Values[i] = ec._ServerInfo_publicAddress(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:

@@ -10,6 +10,7 @@ import { Can } from '../Can/Can'
 import { Panel } from '../Panel/Panel'
 import { StatusLight } from '../StatusLight/StatusLight'
 import styles from './PodCard.module.css'
+import { ConnectAddress } from '../ConnectAddress/ConnectAddress'
 
 // The type of one server in the Servers query, taken from codegen's output.
 type Server = ServersQuery['servers'][number]
@@ -19,7 +20,7 @@ type PodCardProps = {
   gameName: string
 }
 
-/** One pod: name, game, status, ports, live usage, and start/stop. */
+/** One pod: name, game, status, address, ports live usage, and start/stop. */
 export function PodCard({ server, gameName }: PodCardProps) {
   const { start, stop, pending, error } = useServerControl(server.id)
   const stats = useServerStats(server.id, server.status === 'RUNNING')
@@ -38,6 +39,11 @@ export function PodCard({ server, gameName }: PodCardProps) {
       </div>
 
       <dl className={styles.facts}>
+        <dt>Connect</dt>
+        <dd>
+          <ConnectAddress ports={server.ports} />
+        </dd>
+
         <dt>Ports</dt>
         <dd>
           {server.ports.length > 0

@@ -54,6 +54,26 @@ func TestLoad(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "public address from the file",
+			file: "public_address = \"games.example.com\"\n",
+			want: Config{Addr: ":8080", DataDir: "./data", TrustedProxies: Default().TrustedProxies, PublicAddress: "games.example.com"},
+		},
+		{
+			name: "public address from the environment",
+			env:  map[string]string{"LEVIATHAN_PUBLIC_ADDRESS": "203.0.113.7"},
+			want: Config{Addr: ":8080", DataDir: "./data", TrustedProxies: Default().TrustedProxies, PublicAddress: "203.0.113.7"},
+		},
+		{
+			name:    "public address with a scheme is rejected",
+			file:    "public_address = \"https://games.example.com\"\n",
+			wantErr: true,
+		},
+		{
+			name:    "public address with a port is rejected",
+			env:     map[string]string{"LEVIATHAN_PUBLIC_ADDRESS": "games.example.com:25565"},
+			wantErr: true,
+		},
+		{
 			name:    "unknown key is rejected",
 			file:    "adr = \":9000\"\n",
 			wantErr: true,

@@ -19,6 +19,7 @@ const (
 	envDataDir = "LEVIATHAN_DATA_DIR"
 	envConfig  = "LEVIATHAN_CONFIG"
 	envProxies = "LEVIATHAN_TRUSTED_PROXIES" // separated by commas
+	envPublic  = "LEVIATHAN_PUBLIC_ADDRESS"
 )
 
 // dbFileName is the SQLite file created inside DataDir.
@@ -47,6 +48,11 @@ type Config struct {
 	// reverse proxies. Leviathan believes what they say about a visitor's
 	// IP address. An empty list trusts nobody.
 	TrustedProxies []string `toml:"trusted_proxies"`
+
+	// PublicAddress is the host name or IP address players type into a
+	// game to reach this machine, such as games.example.com. The dashboard
+	// shows it with each server's port. Empty means not set.
+	PublicAddress string `toml:"public_address"`
 }
 
 // systemConfigPath is where the installer puts the config file.
@@ -129,6 +135,10 @@ func applyEnv(cfg *Config) {
 			cfg.TrustedProxies = strings.Split(value, ",")
 		}
 	}
+
+	if value, ok := os.LookupEnv(envPublic); ok {
+		cfg.PublicAddress = value
+	}
 }
 
 func (c Config) validate() error {
@@ -143,6 +153,10 @@ func (c Config) validate() error {
 	}
 
 	if _, err := c.ProxyPrefixes(); err != nil {
+		errs = append(errs, err)
+	}
+
+	if err := checkPublicAddress(c.PublicAddress); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -202,4 +216,27 @@ func (c Config) SecretKeyPath() string {
 // DBPath returns the full path to the SQLite database file.
 func (c Config) DBPath() string {
 	return filepath.Join(c.DataDir, dbFileName)
+}
+
+// checkPublicAddress accepts an empty string, an IP address, or a host name
+// made of letters, digits, dots and dashes. Players add the port
+// themselves, so a scheme (https://), a port or a path is a mistake.
+func checkPublicAddress(address string) error {
+	if address == "" {
+		return nil
+	}
+
+	if _, err := netip.ParseAddr(address); err == nil {
+		return nil
+	}
+
+	for _, r := range address {
+		isLetter := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
+		isDigit := r >= '0' && r <= '9'
+		if !isLetter && !isDigit && r != '.' && r != '-' {
+			return fmt.Errorf("public_address %q must be a host name or IP address, without https:// or a port", address)
+		}
+	}
+
+	return nil
 }

@@ -42,7 +42,7 @@ type Documents = {
     "\n  mutation UpdateServerSettings($id: ID!, $settings: [SettingInput!]!) {\n    updateServerSettings(id: $id, settings: $settings) {\n      id\n      status\n      settings {\n        key\n        value\n      }\n    }\n  }\n": typeof types.UpdateServerSettingsDocument,
     "\n  mutation UpdateServerLimits($id: ID!, $limits: LimitsInput!) {\n    updateServerLimits(id: $id, limits: $limits) {\n      id\n      status\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n  }\n": typeof types.UpdateServerLimitsDocument,
     "\n  mutation DeleteServer($id: ID!, $deleteData: Boolean!) {\n    deleteServer(id: $id, deleteData: $deleteData)\n  }\n": typeof types.DeleteServerDocument,
-    "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n": typeof types.ServerInfoDocument,
+    "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n      publicAddress\n    }\n  }\n": typeof types.ServerInfoDocument,
     "\n  subscription ServerStats($id: ID!) {\n    serverStats(id: $id) {\n      at\n      cpuCores\n      memoryUsed\n      memoryLimit\n    }\n  }\n": typeof types.ServerStatsDocument,
     "\n  query Servers {\n    servers {\n      id\n      name\n      game\n      status\n      ports {\n        hostPort\n        protocol\n      }\n    }\n    games {\n      key\n      name\n    }\n  }\n": typeof types.ServersDocument,
     "\n  mutation StartServer($id: ID!) {\n    startServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": typeof types.StartServerDocument,
@@ -77,7 +77,7 @@ const documents: Documents = {
     "\n  mutation UpdateServerSettings($id: ID!, $settings: [SettingInput!]!) {\n    updateServerSettings(id: $id, settings: $settings) {\n      id\n      status\n      settings {\n        key\n        value\n      }\n    }\n  }\n": types.UpdateServerSettingsDocument,
     "\n  mutation UpdateServerLimits($id: ID!, $limits: LimitsInput!) {\n    updateServerLimits(id: $id, limits: $limits) {\n      id\n      status\n      limits {\n        memoryMB\n        cpuCores\n      }\n    }\n  }\n": types.UpdateServerLimitsDocument,
     "\n  mutation DeleteServer($id: ID!, $deleteData: Boolean!) {\n    deleteServer(id: $id, deleteData: $deleteData)\n  }\n": types.DeleteServerDocument,
-    "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n": types.ServerInfoDocument,
+    "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n      publicAddress\n    }\n  }\n": types.ServerInfoDocument,
     "\n  subscription ServerStats($id: ID!) {\n    serverStats(id: $id) {\n      at\n      cpuCores\n      memoryUsed\n      memoryLimit\n    }\n  }\n": types.ServerStatsDocument,
     "\n  query Servers {\n    servers {\n      id\n      name\n      game\n      status\n      ports {\n        hostPort\n        protocol\n      }\n    }\n    games {\n      key\n      name\n    }\n  }\n": types.ServersDocument,
     "\n  mutation StartServer($id: ID!) {\n    startServer(id: $id) {\n      __typename\n      id\n      status\n    }\n  }\n": types.StartServerDocument,
@@ -213,7 +213,7 @@ export function graphql(source: "\n  mutation DeleteServer($id: ID!, $deleteData
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n"): (typeof documents)["\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n    }\n  }\n"];
+export function graphql(source: "\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n      publicAddress\n    }\n  }\n"): (typeof documents)["\n  query ServerInfo {\n    serverInfo {\n      version\n      commit\n      builtAt\n      publicAddress\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

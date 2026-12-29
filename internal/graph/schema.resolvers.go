@@ -30,11 +30,18 @@ func (r *mutationResolver) SetUserRole(ctx context.Context, id string, role mode
 
 // ServerInfo is the resolver for the serverInfo field.
 func (r *queryResolver) ServerInfo(ctx context.Context) (*model.ServerInfo, error) {
-	return &model.ServerInfo{
+	info := &model.ServerInfo{
 		Version: buildinfo.Version,
 		Commit:  buildinfo.Commit,
 		BuiltAt: buildinfo.Date,
-	}, nil
+	}
+
+	// A nil pointer becomes null in GraphQL: "not set", not "".
+	if r.PublicAddress != "" {
+		info.PublicAddress = &r.PublicAddress
+	}
+
+	return info, nil
 }
 
 // Me is the resolver for the me field.

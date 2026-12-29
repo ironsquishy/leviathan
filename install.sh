@@ -114,6 +114,10 @@ data_dir = "$DATA_DIR"
 # Reverse proxies that may tell Leviathan a visitor's real IP address. Add
 # yours if it runs on another machine or in a container.
 trusted_proxies = ["127.0.0.1", "::1"]
+
+# The address players type into a game to reach this machine. The dashboard
+# shows it with each server's port, such as games.example.com:25565.
+# public_address = "games.example.com"
 CONF
 fi
 
