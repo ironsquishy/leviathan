@@ -15,9 +15,9 @@ allow, without ever touching a terminal.
 
 > **Status: early, and in active development.** The server and the
 > dashboard work, and they've been tested on a fresh Ubuntu machine, from
-> install to a running Minecraft server. There is no packaged release yet;
-> the first one (v0.1.0) is coming. Until then,
-> [build it from source](#install-from-source).
+> install to a running Minecraft server. Releases are betas for now, so
+> expect rough edges, and please
+> [report what breaks](https://github.com/ironsquishy/leviathan/issues).
 
 ## Why Leviathan
 
@@ -93,8 +93,7 @@ More games can be added with a template: see
 
 ## Install
 
-Once the first release is out, installing is one command on your Linux
-machine:
+Installing is one command on your Linux machine:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ironsquishy/leviathan/main/install.sh | sudo sh
@@ -107,7 +106,7 @@ kept.
 
 ### Install from source
 
-Until then, build the release archive yourself. On any computer with
+To run your own changes, build the release archive yourself. On any computer with
 [Go 1.27](https://go.dev/dl/), [Node.js](https://nodejs.org) 20.19+ or
 22.12+, and `make`:
 
