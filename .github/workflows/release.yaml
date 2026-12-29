@@ -1,5 +1,5 @@
 # Pushing a version tag builds the Linux binaries and creates a GitHub
-# release with them:  git tag v0.1.0 && git push origin v0.1.0
+# release with them:  git tag v0.1.0-beta.1 && git push origin v0.1.0-beta.1
 name: release
 
 on:
@@ -19,6 +19,14 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+      # The dashboard goes inside the binary, so it's built first.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: make ui-install ui
+      - run: test -f web/dist/index.html # never ship the placeholder page
       - run: go test ./...
       - uses: goreleaser/goreleaser-action@v7
         with:

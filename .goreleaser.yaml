@@ -18,7 +18,8 @@ builds:
     flags: [-trimpath] # no local folder paths in the binary
     ldflags:
       - -s -w
-      - -X github.com/ironsquishy/leviathan/internal/buildinfo.Version={{ .Version }}
+      # With the "v", like the tag: `leviathan update` compares the two.
+      - -X github.com/ironsquishy/leviathan/internal/buildinfo.Version=v{{ .Version }}
       - -X github.com/ironsquishy/leviathan/internal/buildinfo.Commit={{ .ShortCommit }}
       - -X github.com/ironsquishy/leviathan/internal/buildinfo.Date={{ .Date }}
     mod_timestamp: "{{ .CommitTimestamp }}" # same source, same bytes
@@ -35,6 +36,12 @@ archives:
 
 checksum:
   name_template: checksums.txt # sha256, checked by install.sh
+
+release:
+  # Betas are normal releases for now, so the install link and
+  # `leviathan update` (both use GitHub's "latest") pick them up. After the
+  # first stable release, change this to auto to keep betas opt-in.
+  prerelease: false
 
 changelog:
   use: git
