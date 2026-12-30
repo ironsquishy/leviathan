@@ -27,6 +27,9 @@ func (*fakeDocker) CreateContainer(context.Context, docker.ContainerSpec) (strin
 	return "", errNotUsed
 }
 func (*fakeDocker) RemoveContainer(context.Context, string) error { return errNotUsed }
+func (*fakeDocker) PublishedPorts(context.Context) ([]docker.PortBinding, error) {
+	return nil, errNotUsed
+}
 
 // acceptEULA is the setting every Minecraft server needs. A new map each
 // time, so one test can't change another's.
@@ -44,6 +47,13 @@ type createDocker struct {
 	specs     []docker.ContainerSpec
 	removed   []string // container IDs
 	volumes   []string // removed volume names
+	published []docker.PortBinding
+}
+
+// PublishedPorts makes the fake machine look like it runs other
+// containers with these host ports.
+func (d *createDocker) PublishedPorts(context.Context) ([]docker.PortBinding, error) {
+	return d.published, nil
 }
 
 func (d *createDocker) CreateContainer(ctx context.Context, spec docker.ContainerSpec) (string, error) {
@@ -164,9 +174,13 @@ func TestCreateConflicts(t *testing.T) {
 	if _, err := svc.Create(ctx, CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()}); !errors.Is(err, store.ErrServerNameTaken) {
 		t.Fatalf("same name: err = %v, want ErrServerNameTaken", err)
 	}
-	// Both Minecraft servers want host port 25565 by default.
-	if _, err := svc.Create(ctx, CreateInput{Name: "mc2", Game: "minecraft", Settings: acceptEULA()}); !errors.Is(err, store.ErrPortInUse) {
-		t.Fatalf("same port: err = %v, want ErrPortInUse", err)
+	// Both Minecraft servers want host port 25565; the second gets the next.
+	second, err := svc.Create(ctx, CreateInput{Name: "mc2", Game: "minecraft", Settings: acceptEULA()})
+	if err != nil {
+		t.Fatalf("second Minecraft: %v", err)
+	}
+	if len(second.Ports) != 1 || second.Ports[0].HostPort != 25566 || second.Ports[0].ContainerPort != 25565 {
+		t.Fatalf("second Minecraft ports = %+v, want host 25566 to container 25565", second.Ports)
 	}
 }
 
@@ -191,5 +205,19 @@ func TestCreateUndoesOnDockerFailure(t *testing.T) {
 	d.createErr = nil
 	if _, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()}); err != nil {
 		t.Fatalf("retry after failure: %v", err)
+	}
+}
+
+func TestCreateAvoidsOtherContainers(t *testing.T) {
+	svc, d, _ := newCreateTest(t)
+	// Something outside Leviathan already publishes 25565.
+	d.published = []docker.PortBinding{{HostPort: 25565, ContainerPort: 25565, Protocol: "tcp"}}
+
+	srv, err := svc.Create(loggedIn(), CreateInput{Name: "mc", Game: "minecraft", Settings: acceptEULA()})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if len(srv.Ports) != 1 || srv.Ports[0].HostPort != 25566 {
+		t.Fatalf("ports = %+v, want host port 25566", srv.Ports)
 	}
 }

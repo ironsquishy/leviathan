@@ -41,7 +41,7 @@ export function PodCard({ server, gameName }: PodCardProps) {
       <dl className={styles.facts}>
         <dt>Connect</dt>
         <dd>
-          <ConnectAddress ports={server.ports} />
+          <ConnectAddress ports={server.ports} podName={server.name} gameName={gameName} />
         </dd>
 
         <dt>Ports</dt>

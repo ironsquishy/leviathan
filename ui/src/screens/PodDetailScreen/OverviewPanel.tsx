@@ -32,7 +32,7 @@ export function OverviewPanel({ server, gameName }: { server: Server; gameName: 
 
         <dt>Connect</dt>
         <dd>
-          <ConnectAddress ports={server.ports} />
+          <ConnectAddress ports={server.ports} podName={server.name} gameName={gameName} />
         </dd>
 
         <dt>Ports</dt>

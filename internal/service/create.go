@@ -61,13 +61,15 @@ func (s *Servers) Create(ctx context.Context, in CreateInput) (Server, error) {
 		return Server{}, err
 	}
 
-	// 1. Save first: the database's UNIQUE and PRIMARY KEY rules reserve
-	// the name and host ports before Docker does any slow work.
-	ports := make([]store.Port, 0, len(tmpl.Ports))
-	for _, p := range tmpl.Ports {
-		ports = append(ports, store.Port(p))
+	// 1. Pick host ports no other pod uses, so two pods of one game can
+	// run side by side.
+	ports, err := s.pickPorts(ctx, tmpl)
+	if err != nil {
+		return Server{}, err
 	}
 
+	// 2. Save first: the database's UNIQUE and PRIMARY KEY rules reserve
+	// the name and host ports before Docker does any slow work.
 	srv := store.Server{
 		Name:      in.Name,
 		Game:      tmpl.Key,
@@ -83,7 +85,7 @@ func (s *Servers) Create(ctx context.Context, in CreateInput) (Server, error) {
 
 	srv.ID = id
 
-	// 2. Create the container. Use a timeout of our own on top of ctx.
+	// 3. Create the container. Use a timeout of our own on top of ctx.
 	dctx, cancel := context.WithTimeout(ctx, createTimeout)
 	defer cancel()
 
@@ -107,6 +109,29 @@ func (s *Servers) Create(ctx context.Context, in CreateInput) (Server, error) {
 	}
 
 	return s.withStatus(ctx, row), nil
+}
+
+// pickPorts returns the template's ports, moved up past any that other
+// pods have reserved or other containers are using. Two creates at once
+// could still pick the same port; the database's PRIMARY KEY then turns
+// the second one away with store.ErrPortInUse.
+func (s *Servers) pickPorts(ctx context.Context, tmpl games.Template) ([]store.Port, error) {
+	existing, err := s.store.ListServers(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list servers: %w", err)
+	}
+
+	published, err := s.docker.PublishedPorts(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	want := make([]store.Port, 0, len(tmpl.Ports))
+	for _, p := range tmpl.Ports {
+		want = append(want, store.Port(p))
+	}
+
+	return freePorts(want, usedPorts(existing, published))
 }
 
 // undo removes a half-created server. It uses a fresh context, because

@@ -17,3 +17,8 @@ export function gameHost(publicAddress: string | null | undefined, pageHost: str
 export function connectAddress(host: string, port: number) {
   return host.includes(':') ? `[${host}]:${port}` : `${host}:${port}`
 }
+
+/** A line to send a friend: what the pod is and where to join it. */
+export function inviteText(podName: string, gameName: string, address: string) {
+  return `Join ${podName} (${gameName}) at ${address}`
+}

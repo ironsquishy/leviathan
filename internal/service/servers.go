@@ -92,6 +92,7 @@ type containers interface {
 	Exec(ctx context.Context, id string, cmd []string) (string, error)
 	WatchStats(ctx context.Context, id string) (<-chan docker.Stats, error)
 	MachineSize(ctx context.Context) (cores int, memoryMB int64, err error)
+	PublishedPorts(ctx context.Context) ([]docker.PortBinding, error)
 }
 
 type Servers struct {

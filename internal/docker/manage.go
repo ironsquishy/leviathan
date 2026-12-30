@@ -52,3 +52,29 @@ func (c *Client) RemoveVolume(ctx context.Context, name string) error {
 	}
 	return nil
 }
+
+// PublishedPorts returns the host ports that running containers publish,
+// Leviathan's or not, so a new pod can steer clear of them. Stopped
+// containers hold no ports, so they aren't listed.
+func (c *Client) PublishedPorts(ctx context.Context) ([]PortBinding, error) {
+	res, err := c.api.ContainerList(ctx, client.ContainerListOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("list containers: %w", err)
+	}
+
+	var ports []PortBinding
+	for _, item := range res.Items {
+		for _, p := range item.Ports {
+			if p.PublicPort == 0 {
+				continue // exposed inside Docker only, not on the host
+			}
+			ports = append(ports, PortBinding{
+				HostPort:      int(p.PublicPort),
+				ContainerPort: int(p.PrivatePort),
+				Protocol:      p.Type,
+			})
+		}
+	}
+
+	return ports, nil
+}

@@ -68,6 +68,10 @@ export function PodForm({ game }: { game: Game }) {
           value={name}
           onChange={(e) => setName(e.target.value.toLowerCase())}
         />
+        <p className={styles.muted}>
+          The pod gets its own port: {game.name}’s usual one if it’s free, otherwise the next free
+          one. You’ll see the address to share once it’s created.
+        </p>
       </Panel>
 
       <Panel label={`${game.name} settings`}>

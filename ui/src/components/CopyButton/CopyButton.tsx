@@ -4,16 +4,16 @@ import styles from './CopyButton.module.css'
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
-const LABELS: Record<CopyState, string> = { idle: 'Copy', copied: 'Copied', failed: 'Copy failed' }
-
 type CopyButtonProps = {
   text: string
   /** What's being copied, for screen readers: "Copy {what}". */
   what: string
+  /** The button's text before it's clicked. */
+  label?: string
 }
 
 /** Copies text to the clipboard and says so for two seconds. */
-export function CopyButton({ text, what }: CopyButtonProps) {
+export function CopyButton({ text, what, label = 'Copy' }: CopyButtonProps) {
   const [state, setState] = useState<CopyState>('idle')
 
   // Go back to "Copy" after a moment. The cleanup cancels the timer if the
@@ -39,10 +39,10 @@ export function CopyButton({ text, what }: CopyButtonProps) {
       type="button"
       className={cx(styles.copy, styles[state])}
       onClick={copy}
-      aria-label={state === 'idle' ? `Copy ${what}` : undefined}
+      aria-label={state === 'idle' ? `${label} ${what}` : undefined}
       aria-live="polite"
     >
-      {LABELS[state]}
+      {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : label}
     </button>
   )
 }

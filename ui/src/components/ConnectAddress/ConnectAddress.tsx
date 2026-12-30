@@ -1,15 +1,21 @@
 import { useGameHost } from '../../hooks/useGameHost'
-import { connectAddress } from '../../lib/connect'
+import { connectAddress, inviteText } from '../../lib/connect'
 import { CopyButton } from '../CopyButton/CopyButton'
 import styles from './ConnectAddress.module.css'
 
 type ConnectAddressProps = {
   /** The pod's ports. Games are joined on the first one. */
   ports: ReadonlyArray<{ hostPort: number }>
+  /** For the invite line: "Join {podName} ({gameName}) at ...". */
+  podName: string
+  gameName: string
 }
 
-/** What a player types into the game to join, with a Copy button. */
-export function ConnectAddress({ ports }: ConnectAddressProps) {
+/**
+ * What a player types into the game to join. Copy takes just the address,
+ * for pasting into the game; Invite takes a line to send a friend.
+ */
+export function ConnectAddress({ ports, podName, gameName }: ConnectAddressProps) {
   const host = useGameHost()
   const port = ports[0]?.hostPort
 
@@ -33,6 +39,11 @@ export function ConnectAddress({ ports }: ConnectAddressProps) {
     <span className={styles.connect}>
       <code className={styles.address}>{address}</code>
       <CopyButton text={address} what={`address ${address}`} />
+      <CopyButton
+        text={inviteText(podName, gameName, address)}
+        what={`friends to ${podName}`}
+        label="Invite"
+      />
     </span>
   )
 }

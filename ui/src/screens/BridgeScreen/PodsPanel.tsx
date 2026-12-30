@@ -63,7 +63,7 @@ function PodRow({ server, gameName }: { server: Server; gameName: string }) {
           {server.name}
         </Link>
         <span className={styles.sub}>{gameName}</span>
-        <ConnectAddress ports={server.ports} />
+        <ConnectAddress ports={server.ports} podName={server.name} gameName={gameName} />
         {error && (
           <span className={styles.sub} role="alert" style={{ color: 'var(--color-danger)' }}>
             {error.message}
